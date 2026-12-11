@@ -229,16 +229,14 @@ els.guidedSort.addEventListener('change', () => {
 });
 
 // iOS/Safari only allow play() inside a user gesture, so start the element muted on the Start tap
-// and resume it for real after the preparation countdown.
+// and unmute it after the preparation countdown. It is not paused/seeked in between: on iOS that
+// pause + seek(0) on a streamed mp3 crashed the page right when the countdown ended.
 function unlockGuidedAudio() {
   const audio = els.guidedAudio;
   const g = selectedGuided();
   if (audio.getAttribute('src') !== g.src) audio.src = g.src;
   audio.muted = true;
-  guidedUnlock = audio
-    .play()
-    .then(() => audio.pause())
-    .catch(() => {});
+  guidedUnlock = audio.play().catch(() => {});
 }
 
 function resetGuidedRecovery() {
@@ -291,7 +289,6 @@ async function startGuidedAudio() {
   await guidedUnlock;
   if (!isGuidedRunning()) return;
   resetGuidedRecovery();
-  audio.currentTime = 0;
   audio.muted = false;
   const g = selectedGuided();
   if ('mediaSession' in navigator && 'MediaMetadata' in window) {
