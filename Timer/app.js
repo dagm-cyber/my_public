@@ -4,6 +4,10 @@ const HISTORY_KEY = 'meditationHistory';
 const PREFS_KEY = 'meditationPrefs';
 const END_BELL_GAP_SECONDS = 30;
 const INTERVAL_BELL_LATE_SECONDS = 10;
+const GUIDED_STALL_SECONDS = 15;
+const GUIDED_RESUME_PLAY_SECONDS = 5;
+const GUIDED_MAX_RETRIES = 6;
+const GUIDED_RETRY_DELAYS_MS = [2000, 4000, 8000, 15000, 30000, 30000];
 const SOUND_START_OFFSETS = {
   'sound/freesound_community-tibetan-singing-bowl-55786.mp3': 15,
 };
@@ -40,6 +44,15 @@ let phase = 'idle';
 let mode = 'timer';
 let selectedMinutes = 24;
 let guidedUnlock = null;
+// Recovery state for streamed guided recordings (network stalls, errors, iOS interruptions).
+let guidedResumeAt = 0;
+let guidedLastTime = 0;
+let guidedLastProgressAt = 0;
+let guidedLastPlayAttemptAt = 0;
+let guidedRetries = 0;
+let guidedRetryTimer = null;
+let guidedReconnecting = false;
+let guidedUserPaused = false;
 let intervalBells = [];
 let nextIntervalBell = 0;
 let prepStartedAt = null;
@@ -228,10 +241,56 @@ function unlockGuidedAudio() {
     .catch(() => {});
 }
 
+function resetGuidedRecovery() {
+  if (guidedRetryTimer) clearTimeout(guidedRetryTimer);
+  guidedRetryTimer = null;
+  guidedResumeAt = 0;
+  guidedLastTime = 0;
+  guidedLastProgressAt = Date.now();
+  guidedLastPlayAttemptAt = 0;
+  guidedRetries = 0;
+  guidedReconnecting = false;
+  guidedUserPaused = false;
+}
+
+// Seconds of the recording actually played; survives a reload that briefly resets currentTime to 0.
+function guidedPlayedSeconds() {
+  const audio = els.guidedAudio;
+  return audio.muted ? 0 : Math.max(audio.currentTime || 0, guidedResumeAt);
+}
+
+function isGuidedRunning() {
+  return phase === 'running' && mode === 'guided';
+}
+
+function setMediaSessionHandlers(active) {
+  if (!('mediaSession' in navigator)) return;
+  const handlers = {
+    // Lock screen / headphone controls: remember that the user paused, so we don't auto-resume.
+    play: () => {
+      guidedUserPaused = false;
+      guidedLastProgressAt = Date.now();
+      els.guidedAudio.play().catch(() => {});
+    },
+    pause: () => {
+      guidedUserPaused = true;
+      els.guidedAudio.pause();
+    },
+  };
+  for (const [action, handler] of Object.entries(handlers)) {
+    try {
+      navigator.mediaSession.setActionHandler(action, active ? handler : null);
+    } catch {
+      // action not supported by this browser
+    }
+  }
+}
+
 async function startGuidedAudio() {
   const audio = els.guidedAudio;
   await guidedUnlock;
-  if (phase !== 'running' || mode !== 'guided') return;
+  if (!isGuidedRunning()) return;
+  resetGuidedRecovery();
   audio.currentTime = 0;
   audio.muted = false;
   const g = selectedGuided();
@@ -242,43 +301,131 @@ async function startGuidedAudio() {
       album: 'Buddhist Society of Western Australia',
     });
   }
+  setMediaSessionHandlers(true);
   try {
     await audio.play();
-  } catch {
+  } catch (err) {
+    if (err && err.name === 'AbortError') return; // superseded by a reload/stop
     handleGuidedError();
   }
 }
 
 function stopGuidedAudio() {
   const audio = els.guidedAudio;
+  if (guidedRetryTimer) clearTimeout(guidedRetryTimer);
+  guidedRetryTimer = null;
+  guidedReconnecting = false;
+  setMediaSessionHandlers(false);
   audio.pause();
   audio.muted = false;
 }
 
-function handleGuidedError() {
-  if (mode !== 'guided' || (phase !== 'running' && phase !== 'preparing')) return;
+function abortGuided(message) {
   stopTick();
   stopGuidedAudio();
   resetToIdle();
-  els.ringPhase.textContent = 'Kunne ikke spille av';
+  els.ringPhase.textContent = message;
+}
+
+// Reload the stream and continue from the last played position, with backoff.
+// After the last attempt the session ends: saved as aborted if anything was played.
+function recoverGuidedAudio() {
+  if (!isGuidedRunning() || guidedRetryTimer) return;
+  const audio = els.guidedAudio;
+  guidedResumeAt = guidedPlayedSeconds();
+  if (guidedRetries >= GUIDED_MAX_RETRIES) {
+    if (guidedResumeAt > 0) {
+      finishSession(false);
+      els.ringPhase.textContent = 'Mistet forbindelsen';
+    } else {
+      abortGuided('Kunne ikke spille av');
+    }
+    return;
+  }
+  // While offline, keep waiting without using up attempts.
+  if (navigator.onLine !== false) guidedRetries += 1;
+  guidedReconnecting = true;
+  els.ringPhase.textContent = 'Kobler til igjen …';
+  const delay = GUIDED_RETRY_DELAYS_MS[Math.min(guidedRetries, GUIDED_RETRY_DELAYS_MS.length) - 1] || 2000;
+  guidedRetryTimer = setTimeout(() => {
+    guidedRetryTimer = null;
+    if (!isGuidedRunning()) return;
+    const resumeAt = guidedResumeAt;
+    const seek = () => {
+      audio.removeEventListener('loadedmetadata', seek);
+      if (isGuidedRunning() && resumeAt > 0) audio.currentTime = resumeAt;
+    };
+    audio.addEventListener('loadedmetadata', seek);
+    guidedLastProgressAt = Date.now();
+    audio.load();
+    audio.play().catch(() => {}); // a failed reload is picked up again by the watchdog or error event
+  }, delay);
+}
+
+// Called from tickRunning: detects a stream that silently stopped, and resumes after iOS interruptions.
+function watchGuidedPlayback() {
+  const audio = els.guidedAudio;
+  if (audio.muted || audio.ended || guidedRetryTimer) return;
+  const now = Date.now();
+  const t = audio.currentTime;
+  if (t !== guidedLastTime) {
+    // Only count real playback (small forward steps), not a seek after a reload.
+    const playedOn = !audio.paused && t > guidedLastTime && t - guidedLastTime < 2;
+    guidedLastTime = t;
+    guidedLastProgressAt = now;
+    if (playedOn) {
+      guidedRetries = 0;
+      guidedReconnecting = false;
+    }
+    return;
+  }
+  if (guidedUserPaused) {
+    guidedLastProgressAt = now;
+    return;
+  }
+  if (audio.paused) {
+    // Paused by the system (call, Siri, another app): try to continue, without reloading.
+    if (now - guidedLastPlayAttemptAt > GUIDED_RESUME_PLAY_SECONDS * 1000) {
+      guidedLastPlayAttemptAt = now;
+      audio.play().catch(() => {});
+    }
+    guidedLastProgressAt = now;
+    return;
+  }
+  if (now - guidedLastProgressAt > GUIDED_STALL_SECONDS * 1000) recoverGuidedAudio();
+}
+
+function handleGuidedError() {
+  if (mode !== 'guided') return;
+  if (phase === 'running') recoverGuidedAudio();
+  else if (phase === 'preparing') abortGuided('Kunne ikke spille av');
 }
 
 els.guidedAudio.addEventListener('ended', () => {
-  if (phase === 'running' && mode === 'guided') finishSession(true);
+  if (!isGuidedRunning()) return;
+  // A dropped connection can end the stream early; treat that as a stall instead of a finished session.
+  if (els.guidedAudio.currentTime < guidedDurationSeconds() - 5) recoverGuidedAudio();
+  else finishSession(true);
 });
 els.guidedAudio.addEventListener('waiting', () => {
-  if (phase === 'running' && mode === 'guided') els.ringPhase.textContent = 'Laster …';
+  if (isGuidedRunning()) els.ringPhase.textContent = guidedReconnecting ? 'Kobler til igjen …' : 'Laster …';
 });
 els.guidedAudio.addEventListener('playing', () => {
-  if (phase === 'running' && mode === 'guided') els.ringPhase.textContent = 'Mediterer';
+  if (isGuidedRunning()) {
+    guidedUserPaused = false;
+    els.ringPhase.textContent = 'Mediterer';
+  }
 });
 els.guidedAudio.addEventListener('pause', () => {
-  // e.g. paused from the lock screen / headphones
-  if (phase === 'running' && mode === 'guided' && !els.guidedAudio.ended && !els.guidedAudio.muted) {
+  // e.g. paused from the lock screen / headphones, or interrupted by the system
+  if (isGuidedRunning() && !els.guidedAudio.ended && !els.guidedAudio.muted && !guidedReconnecting) {
     els.ringPhase.textContent = 'Pause';
   }
 });
 els.guidedAudio.addEventListener('error', handleGuidedError);
+window.addEventListener('online', () => {
+  if (isGuidedRunning() && guidedReconnecting && !guidedRetryTimer) recoverGuidedAudio();
+});
 
 els.soundSelect.addEventListener('change', () => {
   els.soundBowl.src = els.soundSelect.value;
@@ -412,7 +559,9 @@ function tickRunning() {
   let totalSeconds;
   if (mode === 'guided') {
     // Progress follows the recording itself, so buffering and lock-screen pauses are reflected.
-    elapsedSeconds = els.guidedAudio.muted ? 0 : els.guidedAudio.currentTime;
+    watchGuidedPlayback();
+    if (!isGuidedRunning()) return; // recovery gave up and ended the session
+    elapsedSeconds = guidedPlayedSeconds();
     totalSeconds = guidedDurationSeconds();
   } else {
     elapsedSeconds = (Date.now() - sessionStartedAt) / 1000;
@@ -440,7 +589,7 @@ function finishSession(completed) {
   if (mode === 'guided') {
     const g = selectedGuided();
     const total = guidedDurationSeconds();
-    const played = els.guidedAudio.muted ? 0 : els.guidedAudio.currentTime;
+    const played = guidedPlayedSeconds();
     stopGuidedAudio();
     session = {
       plannedMinutes: Math.round(total / 60),
@@ -492,7 +641,15 @@ els.controlBtn.addEventListener('click', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     if (phase === 'preparing') tickPreparing();
-    else if (phase === 'running') tickRunning();
+    else if (phase === 'running') {
+      // iOS may have paused the recording while the page was hidden (call, Siri); continue unless the user paused.
+      const audio = els.guidedAudio;
+      if (mode === 'guided' && audio.paused && !audio.muted && !audio.ended && !guidedUserPaused && !guidedRetryTimer) {
+        guidedLastPlayAttemptAt = Date.now();
+        audio.play().catch(() => {});
+      }
+      tickRunning();
+    }
     // wake lock is auto-released by the browser when the tab is hidden, so re-acquire it
     if (phase === 'preparing' || phase === 'running') acquireWakeLock();
   }
