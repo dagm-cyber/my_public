@@ -38,7 +38,7 @@ const els = {
   guidedAudio: document.getElementById('guided-audio'),
 };
 
-// phase: 'idle' | 'preparing' | 'running' | 'finished'
+// phase: 'idle' | 'downloading' (guided recording) | 'preparing' | 'running' | 'finished'
 let phase = 'idle';
 // mode: 'timer' (silent, bell at start/end) | 'guided' (plays a recording)
 let mode = 'timer';
@@ -53,6 +53,13 @@ let guidedRetries = 0;
 let guidedRetryTimer = null;
 let guidedReconnecting = false;
 let guidedUserPaused = false;
+// Guided recordings are downloaded in full before playback. On a locked iPhone page JS is suspended,
+// so a streamed recording that hits a network hiccup can never recover; a local copy cannot stall.
+let guidedDownloaded = null; // { src, url } – the one recording kept in memory
+let guidedDownload = null; // { controller } while downloading
+let guidedStreamFallbackSrc = null; // download failed: stream this recording instead
+let blobPlaybackUnsupported = false;
+let guidedSeekListener = null;
 let intervalBells = [];
 let nextIntervalBell = 0;
 let prepStartedAt = null;
@@ -64,7 +71,10 @@ let wakeLock = null;
 async function acquireWakeLock() {
   if (!('wakeLock' in navigator)) return;
   try {
-    wakeLock = await navigator.wakeLock.request('screen');
+    const lock = await navigator.wakeLock.request('screen');
+    // The session may have ended while the request was pending.
+    if (phase === 'idle') lock.release().catch(() => {});
+    else wakeLock = lock;
   } catch {
     wakeLock = null; // e.g. battery saver or unsupported context blocked the request
   }
@@ -197,6 +207,178 @@ function showSelectedGuided() {
   els.guidedSource.textContent = `${g.title} – BSWA`;
   els.ringTime.textContent = formatTime(g.seconds);
   els.ringProgress.style.strokeDashoffset = RING_CIRCUMFERENCE;
+  if (phase === 'idle') updateIdleControls();
+}
+
+function isGuidedDownloaded() {
+  return guidedDownloaded !== null && guidedDownloaded.src === selectedGuided().src;
+}
+
+function guidedNeedsDownload() {
+  return (
+    mode === 'guided' &&
+    !blobPlaybackUnsupported &&
+    !isGuidedDownloaded() &&
+    guidedStreamFallbackSrc !== selectedGuided().src
+  );
+}
+
+function updateIdleControls() {
+  const needsDownload = guidedNeedsDownload();
+  setControlLabel(needsDownload ? 'Last ned' : 'Start');
+  els.ringPhase.textContent = needsDownload ? 'Ikke lastet ned' : 'Klar';
+}
+
+function setControlLabel(text) {
+  els.controlBtnLabel.textContent = text;
+  els.controlBtn.setAttribute('aria-label', text);
+}
+
+function setActiveControls() {
+  setControlLabel('Avbryt');
+  els.controlBtn.classList.add('control-btn--stop');
+  setControlsDisabled(true);
+}
+
+function forgetGuidedDownload() {
+  if (!guidedDownloaded) return;
+  const audio = els.guidedAudio;
+  if (audio.getAttribute('src') === guidedDownloaded.url) {
+    audio.removeAttribute('src');
+    audio.load();
+  }
+  URL.revokeObjectURL(guidedDownloaded.url);
+  guidedDownloaded = null;
+}
+
+function guidedMimeType(response, src) {
+  const type = (response.headers.get('Content-Type') || '').split(';')[0].trim();
+  if (type.startsWith('audio/')) return type;
+  return /\.m4a$/i.test(src) ? 'audio/mp4' : 'audio/mpeg';
+}
+
+const DOWNLOAD_PART_BYTES = 4 * 1024 * 1024;
+
+async function downloadGuided() {
+  const g = selectedGuided();
+  const controller = new AbortController();
+  guidedDownload = { controller };
+  phase = 'downloading';
+  // Keep only one recording in memory (they are up to ~80 MB).
+  forgetGuidedDownload();
+  acquireWakeLock();
+  setActiveControls();
+  els.ringPhase.textContent = 'Laster ned';
+  els.ringTime.textContent = '0 %';
+  try {
+    const response = await fetch(g.src, { signal: controller.signal, credentials: 'omit' });
+    if (response.status !== 200 || !response.body) throw new Error(`HTTP ${response.status}`);
+    const total = Number(response.headers.get('Content-Length')) || 0;
+    const reader = response.body.getReader();
+    // Fold chunks into Blob parts as we go, so the final Blob doesn't need a second full copy in memory.
+    const parts = [];
+    let chunks = [];
+    let chunkBytes = 0;
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      chunkBytes += value.length;
+      received += value.length;
+      if (chunkBytes >= DOWNLOAD_PART_BYTES) {
+        parts.push(new Blob(chunks));
+        chunks = [];
+        chunkBytes = 0;
+      }
+      if (total) {
+        els.ringTime.textContent = `${Math.floor((received / total) * 100)} %`;
+        els.ringProgress.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - received / total));
+      } else {
+        els.ringTime.textContent = `${Math.round(received / 1e6)} MB`;
+      }
+    }
+    if (received === 0 || (total && received < total)) throw new Error('Incomplete download');
+    parts.push(new Blob(chunks));
+    const blob = new Blob(parts, { type: guidedMimeType(response, g.src) });
+    guidedDownloaded = { src: g.src, url: URL.createObjectURL(blob) };
+    guidedDownload = null;
+    resetToIdle();
+  } catch {
+    guidedDownload = null;
+    if (controller.signal.aborted) return; // cancelled; the click handler already reset the UI
+    guidedStreamFallbackSrc = g.src;
+    resetToIdle();
+    els.ringPhase.textContent = 'Nedlasting feilet – Start strømmer';
+  }
+}
+
+function cancelGuidedDownload() {
+  if (guidedDownload) guidedDownload.controller.abort();
+  guidedDownload = null;
+  resetToIdle();
+}
+
+function setGuidedMediaSession() {
+  const g = selectedGuided();
+  if ('mediaSession' in navigator && 'MediaMetadata' in window) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: g.title,
+      artist: g.teacher,
+      album: 'Buddhist Society of Western Australia',
+    });
+  }
+  setMediaSessionHandlers(true);
+}
+
+function seekGuidedWhenLoaded(resumeAt) {
+  clearGuidedSeek();
+  if (!(resumeAt > 0)) return;
+  const audio = els.guidedAudio;
+  guidedSeekListener = () => {
+    clearGuidedSeek();
+    if (isGuidedRunning()) audio.currentTime = resumeAt;
+  };
+  audio.addEventListener('loadedmetadata', guidedSeekListener);
+}
+
+function clearGuidedSeek() {
+  if (guidedSeekListener) els.guidedAudio.removeEventListener('loadedmetadata', guidedSeekListener);
+  guidedSeekListener = null;
+}
+
+function cancelGuidedRetry() {
+  if (guidedRetryTimer) clearTimeout(guidedRetryTimer);
+  guidedRetryTimer = null;
+}
+
+// play() outside a tap may be refused by iOS; then ask for a tap on the ring, which is a user gesture.
+function playGuided() {
+  const audio = els.guidedAudio;
+  const src = audio.getAttribute('src');
+  audio.play().catch((err) => {
+    if (!isGuidedRunning() || audio.getAttribute('src') !== src) return; // a newer source replaced this attempt
+    if (err && err.name === 'NotAllowedError') els.ringPhase.textContent = 'Trykk for å fortsette';
+    else if (err && err.name === 'NotSupportedError' && isPlayingDownloadedCopy()) streamInsteadOfDownload();
+  });
+}
+
+// Runs inside the Start tap, so iOS allows audible playback without the muted unlock workaround.
+function startGuidedDownloaded() {
+  const audio = els.guidedAudio;
+  phase = 'running';
+  sessionStartedAt = Date.now();
+  acquireWakeLock();
+  setActiveControls();
+  resetGuidedRecovery();
+  if (audio.getAttribute('src') !== guidedDownloaded.url) audio.src = guidedDownloaded.url;
+  audio.muted = false;
+  audio.currentTime = 0;
+  setGuidedMediaSession();
+  els.ringPhase.textContent = 'Mediterer';
+  playGuided();
+  tickHandle = setInterval(tickRunning, 250);
+  tickRunning();
 }
 
 function setMode(newMode) {
@@ -206,6 +388,7 @@ function setMode(newMode) {
   els.guidedOptions.hidden = mode !== 'guided';
   if (mode === 'guided') showSelectedGuided();
   else setSelectedMinutes(selectedMinutes);
+  if (phase === 'idle') updateIdleControls();
 }
 
 els.modeToggle.addEventListener('click', (e) => {
@@ -270,10 +453,12 @@ function setMediaSessionHandlers(active) {
     play: () => {
       guidedUserPaused = false;
       guidedLastProgressAt = Date.now();
-      els.guidedAudio.play().catch(() => {});
+      playGuided();
     },
     pause: () => {
       guidedUserPaused = true;
+      cancelGuidedRetry();
+      guidedReconnecting = false;
       els.guidedAudio.pause();
     },
   };
@@ -293,15 +478,7 @@ async function startGuidedAudio() {
   resetGuidedRecovery();
   audio.currentTime = 0;
   audio.muted = false;
-  const g = selectedGuided();
-  if ('mediaSession' in navigator && 'MediaMetadata' in window) {
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: g.title,
-      artist: g.teacher,
-      album: 'Buddhist Society of Western Australia',
-    });
-  }
-  setMediaSessionHandlers(true);
+  setGuidedMediaSession();
   try {
     await audio.play();
   } catch (err) {
@@ -312,8 +489,8 @@ async function startGuidedAudio() {
 
 function stopGuidedAudio() {
   const audio = els.guidedAudio;
-  if (guidedRetryTimer) clearTimeout(guidedRetryTimer);
-  guidedRetryTimer = null;
+  cancelGuidedRetry();
+  clearGuidedSeek();
   guidedReconnecting = false;
   setMediaSessionHandlers(false);
   audio.pause();
@@ -349,16 +526,11 @@ function recoverGuidedAudio() {
   const delay = GUIDED_RETRY_DELAYS_MS[Math.min(guidedRetries, GUIDED_RETRY_DELAYS_MS.length) - 1] || 2000;
   guidedRetryTimer = setTimeout(() => {
     guidedRetryTimer = null;
-    if (!isGuidedRunning()) return;
-    const resumeAt = guidedResumeAt;
-    const seek = () => {
-      audio.removeEventListener('loadedmetadata', seek);
-      if (isGuidedRunning() && resumeAt > 0) audio.currentTime = resumeAt;
-    };
-    audio.addEventListener('loadedmetadata', seek);
+    if (!isGuidedRunning() || guidedUserPaused) return;
+    seekGuidedWhenLoaded(guidedResumeAt);
     guidedLastProgressAt = Date.now();
     audio.load();
-    audio.play().catch(() => {}); // a failed reload is picked up again by the watchdog or error event
+    playGuided(); // a failed reload is picked up again by the watchdog or error event
   }, delay);
 }
 
@@ -387,7 +559,7 @@ function watchGuidedPlayback() {
     // Paused by the system (call, Siri, another app): try to continue, without reloading.
     if (now - guidedLastPlayAttemptAt > GUIDED_RESUME_PLAY_SECONDS * 1000) {
       guidedLastPlayAttemptAt = now;
-      audio.play().catch(() => {});
+      playGuided();
     }
     guidedLastProgressAt = now;
     return;
@@ -397,8 +569,31 @@ function watchGuidedPlayback() {
 
 function handleGuidedError() {
   if (mode !== 'guided') return;
+  if (phase === 'running' && isPlayingDownloadedCopy() && els.guidedAudio.error) {
+    streamInsteadOfDownload();
+    return;
+  }
   if (phase === 'running') recoverGuidedAudio();
   else if (phase === 'preparing') abortGuided('Kunne ikke spille av');
+}
+
+function isPlayingDownloadedCopy() {
+  return guidedDownloaded !== null && els.guidedAudio.getAttribute('src') === guidedDownloaded.url;
+}
+
+// This browser can't play the downloaded copy (blob URL): continue the session by streaming,
+// and stream directly next time. The element was started inside the Start tap, so play() is allowed.
+function streamInsteadOfDownload() {
+  const audio = els.guidedAudio;
+  const resumeAt = guidedPlayedSeconds();
+  blobPlaybackUnsupported = true;
+  cancelGuidedRetry();
+  seekGuidedWhenLoaded(resumeAt);
+  audio.src = selectedGuided().src;
+  forgetGuidedDownload(); // the element no longer uses the blob, so this only frees it
+  guidedLastProgressAt = Date.now();
+  els.ringPhase.textContent = 'Laster …';
+  playGuided();
 }
 
 els.guidedAudio.addEventListener('ended', () => {
@@ -504,8 +699,10 @@ function playIntervalBell() {
 function startPreparing() {
   phase = 'preparing';
   prepStartedAt = Date.now();
-  if (mode === 'guided') unlockGuidedAudio();
-  else if (els.intervalSelect.value !== 'off') {
+  if (mode === 'guided') {
+    guidedStreamFallbackSrc = null; // streaming is one-shot; offer the download again next time
+    unlockGuidedAudio();
+  } else if (els.intervalSelect.value !== 'off') {
     // iOS/Safari: allow later interval bells by starting the element inside the Start tap.
     const bell = els.soundInterval;
     bell.muted = true;
@@ -518,9 +715,7 @@ function startPreparing() {
       .catch(() => {});
   }
   acquireWakeLock();
-  els.controlBtnLabel.textContent = 'Avbryt';
-  els.controlBtn.classList.add('control-btn--stop');
-  setControlsDisabled(true);
+  setActiveControls();
   tickHandle = setInterval(tickPreparing, 200);
   tickPreparing();
 }
@@ -617,23 +812,43 @@ function resetToIdle() {
   sessionStartedAt = null;
   sessionDurationMs = null;
   releaseWakeLock();
-  els.controlBtnLabel.textContent = 'Start';
   els.controlBtn.classList.remove('control-btn--stop');
   setControlsDisabled(false);
-  els.ringPhase.textContent = 'Klar';
+  updateIdleControls();
   els.ringProgress.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
   els.ringTime.textContent = formatTime(mode === 'guided' ? selectedGuided().seconds : selectedMinutes * 60);
 }
 
 els.controlBtn.addEventListener('click', () => {
   if (phase === 'idle') {
-    startPreparing();
+    if (mode === 'guided' && isGuidedDownloaded()) startGuidedDownloaded();
+    else if (guidedNeedsDownload()) downloadGuided();
+    else startPreparing();
+  } else if (phase === 'downloading') {
+    cancelGuidedDownload();
   } else if (phase === 'preparing') {
     stopTick();
     if (mode === 'guided') stopGuidedAudio();
     resetToIdle();
   } else if (phase === 'running') {
     finishSession(false);
+  }
+});
+
+// Tap the ring to pause/continue a guided recording. A tap is a user gesture, so this also works
+// when iOS refuses to resume automatically after an interruption.
+document.querySelector('.ring-wrap').addEventListener('click', (e) => {
+  if (e.target.closest('#control-btn') || !isGuidedRunning()) return;
+  const audio = els.guidedAudio;
+  if (audio.paused) {
+    guidedUserPaused = false;
+    guidedLastProgressAt = Date.now();
+    audio.play().catch(() => {});
+  } else {
+    guidedUserPaused = true;
+    cancelGuidedRetry();
+    guidedReconnecting = false;
+    audio.pause();
   }
 });
 
@@ -646,12 +861,12 @@ document.addEventListener('visibilitychange', () => {
       const audio = els.guidedAudio;
       if (mode === 'guided' && audio.paused && !audio.muted && !audio.ended && !guidedUserPaused && !guidedRetryTimer) {
         guidedLastPlayAttemptAt = Date.now();
-        audio.play().catch(() => {});
+        playGuided();
       }
       tickRunning();
     }
     // wake lock is auto-released by the browser when the tab is hidden, so re-acquire it
-    if (phase === 'preparing' || phase === 'running') acquireWakeLock();
+    if (phase === 'preparing' || phase === 'running' || phase === 'downloading') acquireWakeLock();
   }
 });
 
