@@ -17,33 +17,30 @@ const App = (() => {
   };
 
   // ── Category definitions per mode ───────────────────────
+  // `label` is an interface-string key (see Lang.t)
   const WORLD_CATS = [
-    { id: 'capitals',   label: '🗺️ Countries & Capitals' },
-    { id: 'flags',      label: '🚩 Flags' },
-    { id: 'currencies', label: '💰 Currencies' },
-    { id: 'languages',  label: '🗣️ Languages' },
-    { id: 'mountains',  label: '⛰️ Mountains & Rivers' },
-    { id: 'lakes',      label: '💧 Lakes' },
-    { id: 'map',        label: '📍 Locate on Map' },
+    { id: 'capitals',   label: 'catLabel.capitals' },
+    { id: 'flags',      label: 'catLabel.flags' },
+    { id: 'currencies', label: 'catLabel.currencies' },
+    { id: 'languages',  label: 'catLabel.languages' },
+    { id: 'mountains',  label: 'catLabel.mountainsRivers' },
+    { id: 'lakes',      label: 'catLabel.lakes' },
+    { id: 'map',        label: 'catLabel.map' },
   ];
 
   const NORWAY_CATS = [
-    { id: 'counties',  label: '🏛️ Counties (Fylker)' },
-    { id: 'mountains', label: '⛰️ Mountains' },
-    { id: 'lakes',     label: '💧 Lakes' },
-    { id: 'fjords',    label: '🌊 Fjords' },
-    { id: 'cities',    label: '🏙️ Cities' },
+    { id: 'counties',  label: 'catLabel.counties' },
+    { id: 'mountains', label: 'catLabel.mountains' },
+    { id: 'lakes',     label: 'catLabel.lakes' },
+    { id: 'fjords',    label: 'catLabel.fjords' },
+    { id: 'cities',    label: 'catLabel.cities' },
   ];
   const USA_CATS = [
-    { id: 'states', label: '🏖️ States & Capitals' },
-    { id: 'cities', label: '🏙️ Major Cities' },
-    { id: 'map',    label: '📍 Locate on Map' },
+    { id: 'states', label: 'catLabel.states' },
+    { id: 'cities', label: 'catLabel.usCities' },
+    { id: 'map',    label: 'catLabel.map' },
   ];
-  const DIFF_HINTS = {
-    easy:   'Easy: well-known countries and landmarks.',
-    medium: 'Medium: common countries and landmarks.',
-    hard:   'Hard: all countries, free-text capitals.',
-  };
+  const T = (key, params) => Lang.t(key, params);
 
   // ── Screen management ────────────────────────────────────
 
@@ -71,13 +68,14 @@ const App = (() => {
 
     // Show loading state on start button
     const startBtn = document.getElementById('btn-start');
-    if (startBtn) startBtn.textContent = 'Loading…';
+    if (startBtn) startBtn.textContent = T('common.loading');
 
     try {
       state.data = await Data.load(mode);
     } catch (err) {
-      alert('Failed to load data. Please check your internet connection and try again.');
+      alert(T('common.loadFailed'));
       console.error(err);
+      if (startBtn) startBtn.textContent = T('settings.startQuiz');
       return;
     }
 
@@ -88,12 +86,10 @@ const App = (() => {
     cats.forEach(c => state.categories.add(c.id));
 
     const title = document.getElementById('settings-title');
-    if (title) title.textContent = mode === 'norway' ? '🇳🇴 Norway Settings'
-                                 : mode === 'usa'    ? '🇺🇸 United States Settings'
-                                 :                    '🌍 World Settings';
+    if (title) title.textContent = T('settings.title.' + mode);
 
     _renderCategories(cats);
-    _syncDiffPills();
+    setDifficulty(state.difficulty);
     _syncCountPills();
 
     // Continent selector: World mode only; reset to 'all' on each mode switch
@@ -110,7 +106,7 @@ const App = (() => {
       state.langs = next;
     });
 
-    if (startBtn) startBtn.textContent = 'Start Quiz →';
+    if (startBtn) startBtn.textContent = T('settings.startQuiz');
 
     showScreen('screen-settings');
   }
@@ -136,7 +132,7 @@ const App = (() => {
 
       const lbl = document.createElement('label');
       lbl.htmlFor   = cb.id;
-      lbl.textContent = cat.label;
+      lbl.textContent = T(cat.label);
 
       chip.appendChild(cb);
       chip.appendChild(lbl);
@@ -174,7 +170,7 @@ const App = (() => {
                : state.mode === 'usa'   ? USA_CATS
                :                          NORWAY_CATS;
     const allSelected = cats.every(c => state.categories.has(c.id));
-    btn.textContent = allSelected ? 'Deselect All' : 'Select All';
+    btn.textContent = allSelected ? T('settings.deselectAll') : T('settings.selectAll');
   }
 
   // ── Difficulty & Count ────────────────────────────────────
@@ -183,7 +179,7 @@ const App = (() => {
     state.difficulty = diff;
     _syncDiffPills();
     const hint = document.getElementById('diff-hint');
-    if (hint) hint.textContent = DIFF_HINTS[diff] || '';
+    if (hint) hint.textContent = T('diff.hint.' + diff);
   }
 
   function setCount(n) {
@@ -299,7 +295,7 @@ const App = (() => {
 
   async function startGame() {
     if (state.categories.size === 0) {
-      alert('Please select at least one category.');
+      alert(T('settings.noCategory'));
       return;
     }
 
@@ -313,7 +309,7 @@ const App = (() => {
     );
 
     if (questions.length === 0) {
-      alert('Not enough questions for the selected options. Try adding more categories or changing difficulty.');
+      alert(T('settings.notEnough'));
       return;
     }
 
@@ -342,7 +338,7 @@ const App = (() => {
 
     // Update header
     _el('question-counter').textContent = `${session.index + 1} / ${session.total}`;
-    _el('score-badge').textContent      = `${session.score} pts`;
+    _el('score-badge').textContent      = T('common.pts', { n: session.score });
     _el('progress-fill').style.width    = `${session.progressPct}%`;
 
     if (q.type === 'map') {
@@ -364,8 +360,8 @@ const App = (() => {
     _el('feedback-box').classList.remove('visible', 'correct-fb', 'wrong-fb');
     const _hintEl = _el('feedback-hint'); if (_hintEl) _hintEl.innerHTML = '';
 
-    _el('question-category-tag').textContent = q.category;
-    _el('question-text').textContent         = _LT(q.text);
+    _el('question-category-tag').textContent = T('cat.' + q.category);
+    _el('question-text').textContent         = _Q(q);
 
     if (q.type === 'mcq-image' && q.imageUrl) {
       _el('question-image').src = q.imageUrl;
@@ -450,13 +446,13 @@ const App = (() => {
     box.className = 'feedback-box visible ' + (correct ? 'correct-fb' : 'wrong-fb');
     _el('feedback-icon').textContent = correct ? '✓' : (timeout ? '⏱' : '✗');
     _el('feedback-text').textContent = correct
-      ? 'Correct!'
-      : `${timeout ? 'Time up!' : 'Wrong.'} The answer is: ${_L(correctAnswer)}`;
+      ? T('fb.correct')
+      : T(timeout ? 'fb.timeUp' : 'fb.wrong', { answer: _L(correctAnswer) });
 
     const hintEl = _el('feedback-hint');
     if (hintEl) hintEl.innerHTML = (!correct && question) ? _getAnswerHint(question) : '';
 
-    _el('score-badge').textContent = `${state.session.score} pts`;
+    _el('score-badge').textContent = T('common.pts', { n: state.session.score });
   }
 
   function _getAnswerHint(question) {
@@ -487,7 +483,7 @@ const App = (() => {
       if (state.mode === 'norway') {
         if (cat === 'Counties') {
           const c = (state.data.counties || []).find(x => x.name === ans || x.center === ans);
-          if (c) return `${_escHtml(c.name)} · ${_escHtml(c.region)}`;
+          if (c) return `${_escHtml(c.name)} · ${_escHtml(Lang.term(c.region))}`;
         }
         if (cat === 'Mountains') {
           const m = (state.data.geography.mountains || []).find(x => x.name === ans);
@@ -509,7 +505,7 @@ const App = (() => {
       if (state.mode === 'usa') {
         if (cat === 'States') {
           const st = (state.data.states || []).find(x => x.name === ans || x.capital === ans);
-          if (st) return `${_escHtml(_L(st.name))} (${_escHtml(st.abbr)}) · ${_escHtml(st.region)}`;
+          if (st) return `${_escHtml(_L(st.name))} (${_escHtml(st.abbr)}) · ${_escHtml(Lang.term(st.region))}`;
         }
         if (cat === 'Cities') {
           // correctAnswer is a state name for "In which state is [City]?" questions
@@ -524,14 +520,18 @@ const App = (() => {
   // ── Map questions ─────────────────────────────────────────
 
   function _renderMapQuestion(q) {
-    _el('map-question-text').textContent = _LT(q.text);
+    _el('map-question-text').textContent = _Q(q);
     _el('map-feedback-toast').classList.remove('visible', 'correct-fb', 'wrong-fb');
-    _el('map-score-pill').textContent = `${state.session.score} pts`;
+    _el('map-score-pill').textContent = T('common.pts', { n: state.session.score });
 
     showScreen('screen-map');
 
     MapModule.init().then(() => {
-      MapModule.showQuestion(q.targetIso2, (isCorrect, clickedName) => {
+      MapModule.showQuestion(q.targetIso2, (isCorrect, clickedName, clickedIso) => {
+        // Use the quiz's own country name so it can be localized
+        const known = clickedIso && (state.data.countries || [])
+          .find(c => c.iso2.toUpperCase() === clickedIso);
+        if (known) clickedName = known.name;
         state.session.checkAnswer(isCorrect ? q.correctAnswer : clickedName);
         _showMapFeedback(isCorrect, q.targetName, clickedName);
         _el('map-score-pill').textContent = `${state.session.score} pts`;
@@ -540,10 +540,10 @@ const App = (() => {
   }
 
   function _renderUSAMapQuestion(q) {
-    _el('map-question-text').textContent = q.text;
+    _el('map-question-text').textContent = _Q(q);
     const capSec = _el('map-capital-section');    if (capSec) capSec.style.display = 'none';
     _el('map-feedback-toast').classList.remove('visible', 'correct-fb', 'wrong-fb');
-    _el('map-score-pill').textContent = `${state.session.score} pts`;
+    _el('map-score-pill').textContent = T('common.pts', { n: state.session.score });
 
     showScreen('screen-map');
 
@@ -566,8 +566,8 @@ const App = (() => {
           toast.className = 'map-feedback-toast visible wrong-fb';
           _el('map-feedback-icon').textContent = '\u2717';
           _el('map-feedback-text').textContent = clickedName
-            ? `Wrong \u2014 you clicked ${_L(clickedName)}. The correct state was ${_L(q.correctStateName)}.`
-            : `Wrong. The correct state was ${_L(q.correctStateName)}.`;
+            ? T('map.wrongState', { clicked: _L(clickedName), name: _L(q.correctStateName) })
+            : T('map.wrongStateNone', { name: _L(q.correctStateName) });
           _el('map-score-pill').textContent = `${state.session.score} pts`;
         }
       });
@@ -575,9 +575,9 @@ const App = (() => {
   }
 
   function _showUSMapCapitalPhase(q) {
-    _el('map-question-text').textContent = '\u2713 Found it! Now answer:';
+    _el('map-question-text').textContent = T('map.foundIt');
 
-    _el('map-capital-prompt').textContent = _LT(q.capitalText);
+    _el('map-capital-prompt').textContent = _Q({ tpl: q.capitalTpl, params: q.capitalParams });
 
     const grid = _el('map-capital-options');
     grid.innerHTML = '';
@@ -604,8 +604,8 @@ const App = (() => {
         toast.className = `map-feedback-toast visible ${correct ? 'correct-fb' : 'wrong-fb'}`;
         _el('map-feedback-icon').textContent = correct ? '\u2713' : '\u2717';
         _el('map-feedback-text').textContent = correct
-          ? `Correct \u2014 the capital is ${_L(q.correctAnswer)}!`
-          : `Wrong. The capital is ${_L(q.correctAnswer)}.`;
+          ? T('map.capitalCorrect', { name: _L(q.correctAnswer) })
+          : T('map.capitalWrong', { name: _L(q.correctAnswer) });
       });
       grid.appendChild(btn);
     }
@@ -618,8 +618,8 @@ const App = (() => {
     toast.className = 'map-feedback-toast visible ' + (correct ? 'correct-fb' : 'wrong-fb');
     _el('map-feedback-icon').textContent = correct ? '✓' : '✗';
     _el('map-feedback-text').textContent = correct
-      ? `Correct! That is ${_L(targetName)}.`
-      : `Wrong. You clicked ${_L(clickedName)}. The correct answer is ${_L(targetName)}.`;
+      ? T('map.correct', { name: _L(targetName) })
+      : T('map.wrong', { clicked: _L(clickedName), name: _L(targetName) });
   }
 
   function advanceFromMap() {
@@ -650,23 +650,23 @@ const App = (() => {
     circle.className = `grade-circle grade-${grade.cls}`;
     circle.textContent = grade.label;
 
-    _el('results-score-label').textContent = `${session.score} / ${session.maxScore} points`;
-    _el('results-accuracy').textContent    = `${session.correctCount} of ${session.total} correct (${pct}%)`;
+    _el('results-score-label').textContent = T('res.points', { score: session.score, max: session.maxScore });
+    _el('results-accuracy').textContent    = T('res.accuracy', { correct: session.correctCount, total: session.total, pct });
 
     // Stats row
     const statsRow = _el('results-stats-row');
     statsRow.innerHTML = `
       <div class="stat-card">
         <div class="stat-value">${pct}%</div>
-        <div class="stat-label">Accuracy</div>
+        <div class="stat-label">${_escHtml(T('res.statAccuracy'))}</div>
       </div>
       <div class="stat-card">
         <div class="stat-value">${session.correctCount}</div>
-        <div class="stat-label">Correct</div>
+        <div class="stat-label">${_escHtml(T('res.statCorrect'))}</div>
       </div>
       <div class="stat-card">
         <div class="stat-value">${session.score}</div>
-        <div class="stat-label">Points</div>
+        <div class="stat-label">${_escHtml(T('res.statPoints'))}</div>
       </div>
     `;
 
@@ -697,19 +697,19 @@ const App = (() => {
 
     const toggle = _el('missed-toggle');
     if (missed.length === 0) {
-      toggle.textContent = '▶ Missed Questions (none — perfect!)';
+      toggle.textContent = '▶ ' + T('res.missedNone');
       return;
     }
 
-    toggle.textContent = `▶ Missed Questions (${missed.length})`;
+    toggle.textContent = '▶ ' + T('res.missedN', { n: missed.length });
 
     for (const a of missed) {
       const item = document.createElement('div');
       item.className = 'missed-item';
       item.innerHTML = `
-        <div class="missed-q">${_escHtml(_LT(a.question.text))}</div>
-        <div class="missed-ua">Your answer: ${_escHtml(String(a.userAnswer))}</div>
-        <div class="missed-ca">Correct: ${_escHtml(_L(a.question.correctAnswer))}</div>
+        <div class="missed-q">${_escHtml(_Q(a.question))}</div>
+        <div class="missed-ua">${_escHtml(T('res.yourAnswer', { answer: _userAnswerText(a) }))}</div>
+        <div class="missed-ca">${_escHtml(T('res.correctAnswer', { answer: _L(a.question.correctAnswer) }))}</div>
       `;
       list.appendChild(item);
     }
@@ -761,8 +761,8 @@ const App = (() => {
     list.innerHTML = scores.slice(0, 5).map((s, i) => `
       <div class="hs-row">
         <span class="hs-rank">#${i + 1}</span>
-        <span class="hs-meta">${s.mode} · ${s.difficulty} · ${s.date}</span>
-        <span class="hs-score">${s.pct}% · ${s.score} pts</span>
+        <span class="hs-meta">${_escHtml(T('hs.mode.' + s.mode))} · ${_escHtml(T('diff.' + s.difficulty))} · ${_escHtml(String(s.date))}</span>
+        <span class="hs-score">${s.pct}% · ${_escHtml(T('common.pts', { n: s.score }))}</span>
       </div>
     `).join('');
   }
@@ -784,9 +784,17 @@ const App = (() => {
     return (typeof Lang !== 'undefined') ? Lang.name(name, state.langs) : name;
   }
 
-  // Localize the names embedded in a free-text string.
-  function _LT(text) {
-    return (typeof Lang !== 'undefined') ? Lang.dispText(text, state.langs) : text;
+  // Question sentence in the interface language, with names in the active name languages.
+  function _Q(q) {
+    return Lang.question(q, state.langs);
+  }
+
+  // What the player answered, for the missed-questions list. Choices are
+  // canonical English names and get localized; typed text is shown verbatim.
+  function _userAnswerText(a) {
+    if (a.userAnswer === '__timeout__') return T('res.timeout');
+    if (a.userAnswer === '' || a.userAnswer == null) return '—';
+    return a.question.type === 'text' ? String(a.userAnswer) : _L(a.userAnswer);
   }
 
   function _escHtml(str) {
@@ -812,6 +820,18 @@ const App = (() => {
   // ── Init ─────────────────────────────────────────────────
 
   function init() {
+    Lang.applyStatic();
+    Lang.renderUiChoice(document.getElementById('ui-lang-group'));
+    Lang.onUiChange(() => {
+      // Names follow the interface language until the player picks them explicitly.
+      state.langs = Lang.getGlobal();
+      Lang.renderChecks(document.getElementById('global-lang-group'), state.langs, next => {
+        Lang.setGlobal(next);
+        state.langs = next;
+      });
+      _syncToggleAllBtn();
+      setDifficulty(state.difficulty);
+    });
     showScreen('screen-start');
     // Wire up the global language checkboxes (does not require translations).
     state.langs = Lang.getGlobal();

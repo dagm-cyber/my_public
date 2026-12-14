@@ -71,7 +71,7 @@ const Questions = (() => {
       return {
         type: 'mcq',
         category: 'Capitals',
-        text: `What is the capital of ${country.name}?`,
+        tpl: 'q.capitalOf', params: { country: country.name },
         options: makeOptions(country.capital, wrong),
         correctAnswer: country.capital,
         points: pts,
@@ -85,7 +85,7 @@ const Questions = (() => {
       return {
         type: 'mcq',
         category: 'Capitals',
-        text: `Which country has "${country.capital}" as its capital?`,
+        tpl: country.status ? 'q.countryOfCapitalT' : 'q.countryOfCapital', params: { capital: country.capital },
         options: makeOptions(country.name, wrong),
         correctAnswer: country.name,
         points: pts,
@@ -98,7 +98,7 @@ const Questions = (() => {
     return {
       type: 'text',
       category: 'Capitals',
-      text: `Name the capital of ${country.name}.`,
+      tpl: 'q.nameCapital', params: { country: country.name },
       correctAnswer: country.capital,
       aliases: country.capitalAliases || [],
       points: POINTS[gameDifficulty],
@@ -109,14 +109,14 @@ const Questions = (() => {
 
   function genFlagQuestion(country, allCountries, gameDifficulty) {
     const wrong = distractors(
-      allCountries, country, 3,
+      allCountries.filter(c => !c.noFlag), country, 3,
       c => c.name,
       c => c.continent
     );
     return {
       type: 'mcq-image',
       category: 'Flags',
-      text: 'Which country does this flag belong to?',
+      tpl: country.status ? 'q.flagT' : 'q.flag',
       imageUrl: `https://flagcdn.com/w320/${country.iso2}.png`,
       options: makeOptions(country.name, wrong),
       correctAnswer: country.name,
@@ -130,7 +130,7 @@ const Questions = (() => {
     return {
       type: 'mcq',
       category: 'Currencies',
-      text: `What is the currency of ${country.name}?`,
+      tpl: 'q.currency', params: { country: country.name },
       options: makeOptions(country.currency, wrong),
       correctAnswer: country.currency,
       points: POINTS[gameDifficulty],
@@ -144,7 +144,7 @@ const Questions = (() => {
     return {
       type: 'mcq',
       category: 'Languages',
-      text: `What is the official language of ${country.name}?`,
+      tpl: 'q.language', params: { country: country.name },
       options: makeOptions(country.language, wrong),
       correctAnswer: country.language,
       points: POINTS[gameDifficulty],
@@ -165,7 +165,7 @@ const Questions = (() => {
       return {
         type: 'mcq',
         category: 'Mountains',
-        text: `In which country (or countries) is ${mountain.name} located?`,
+        tpl: 'q.mountainCountries', params: { name: mountain.name },
         options: makeOptions(mountain.country, wrong),
         correctAnswer: mountain.country,
         points: pts,
@@ -183,7 +183,7 @@ const Questions = (() => {
         return {
           type: 'mcq',
           category: 'Mountains',
-          text: `What is the highest mountain in ${mountain.continent}?`,
+          tpl: 'q.highestIn', params: { continent: mountain.continent },
           options: makeOptions(mountain.name, wrongNames),
           correctAnswer: mountain.name,
           points: pts,
@@ -199,7 +199,7 @@ const Questions = (() => {
       return {
         type: 'mcq',
         category: 'Mountains',
-        text: `In which country is ${mountain.name} located?`,
+        tpl: 'q.mountainCountry', params: { name: mountain.name },
         options: makeOptions(mountain.country, wrong),
         correctAnswer: mountain.country,
         points: pts,
@@ -225,7 +225,7 @@ const Questions = (() => {
         return {
           type: 'mcq',
           category: 'Lakes',
-          text: `What is the largest lake in ${lake.continent}?`,
+          tpl: 'q.largestLakeIn', params: { continent: lake.continent },
           options: makeOptions(lake.name, wrongNames),
           correctAnswer: lake.name,
           points: pts,
@@ -242,7 +242,7 @@ const Questions = (() => {
     return {
       type: 'mcq',
       category: 'Lakes',
-      text: `On which continent is ${lake.name} located?`,
+      tpl: 'q.lakeContinent', params: { name: lake.name },
       options: makeOptions(lake.continent, wrong),
       correctAnswer: lake.continent,
       points: pts,
@@ -267,7 +267,7 @@ const Questions = (() => {
         return {
           type: 'mcq',
           category: 'Rivers',
-          text: `What is the longest river in ${river.continent}?`,
+          tpl: 'q.longestRiverIn', params: { continent: river.continent },
           options: makeOptions(river.name, wrongNames),
           correctAnswer: river.name,
           points: pts,
@@ -283,7 +283,7 @@ const Questions = (() => {
     return {
       type: 'mcq',
       category: 'Rivers',
-      text: `On which continent does the ${river.name} flow?`,
+      tpl: 'q.riverContinent', params: { name: river.name },
       options: makeOptions(river.continent, wrong),
       correctAnswer: river.continent,
       points: pts,
@@ -296,9 +296,10 @@ const Questions = (() => {
     return {
       type: 'map',
       category: 'Map',
-      text: `Click on ${country.name} on the map.`,
+      tpl: 'q.clickOn', params: { name: country.name },
       targetIso2: country.iso2.toUpperCase(),
       targetName: country.name,
+      correctAnswer: country.name,
       points: POINTS[gameDifficulty],
     };
   }
@@ -307,7 +308,10 @@ const Questions = (() => {
 
   function genCountyQuestion(county, allCounties, gameDifficulty) {
     const pts = POINTS[gameDifficulty];
-    const variant = Math.random() < 0.5 ? 'centerOf' : 'countyOf';
+    // A centre shared by several counties (Oslo for both Oslo and Akershus)
+    // would give more than one correct answer to the reverse question.
+    const sharedCenter = allCounties.filter(c => c.center === county.center).length > 1;
+    const variant = (sharedCenter || Math.random() < 0.5) ? 'centerOf' : 'countyOf';
 
     if (variant === 'centerOf') {
       const wrong = distractors(
@@ -318,7 +322,7 @@ const Questions = (() => {
       return {
         type: 'mcq',
         category: 'Counties',
-        text: `What is the administrative center of ${county.name}?`,
+        tpl: 'q.countyCenter', params: { county: county.name },
         options: makeOptions(county.center, wrong),
         correctAnswer: county.center,
         points: pts,
@@ -332,7 +336,7 @@ const Questions = (() => {
       return {
         type: 'mcq',
         category: 'Counties',
-        text: `Which county has "${county.center}" as its administrative center?`,
+        tpl: 'q.countyOfCenter', params: { center: county.center },
         options: makeOptions(county.name, wrong),
         correctAnswer: county.name,
         points: pts,
@@ -356,7 +360,7 @@ const Questions = (() => {
         return {
           type: 'mcq',
           category: 'Mountains',
-          text: 'What is the highest mountain in Norway?',
+          tpl: 'q.highestNorway',
           options: makeOptions(mountain.name, wrongNames),
           correctAnswer: mountain.name,
           points: pts,
@@ -370,7 +374,7 @@ const Questions = (() => {
     return {
       type: 'mcq',
       category: 'Mountains',
-      text: `How tall is ${mountain.name}?`,
+      tpl: 'q.howTall', params: { name: mountain.name },
       options: makeOptions(`${mountain.height} m`, wrongHeights),
       correctAnswer: `${mountain.height} m`,
       points: pts,
@@ -391,19 +395,25 @@ const Questions = (() => {
       return {
         type: 'mcq',
         category: 'Lakes',
-        text: 'What is the largest lake in Norway?',
+        tpl: 'q.largestLakeNorway',
         options: makeOptions(lake.name, wrongNames),
         correctAnswer: lake.name,
         points: pts,
       };
     }
 
-    // County question
-    const wrong = distractors(allLakes, lake, 3, l => l.county);
+    // County question. Lakes can span counties ("Innlandet/Akershus"), so a
+    // distractor must not share any county with the correct answer.
+    const counties = v => v.split('/');
+    const correctSet = new Set(counties(lake.county));
+    const wrong = distractors(
+      allLakes.filter(l => !counties(l.county).some(c => correctSet.has(c))),
+      lake, 3, l => l.county
+    );
     return {
       type: 'mcq',
       category: 'Lakes',
-      text: `In which county is the lake ${lake.name} located?`,
+      tpl: 'q.lakeCounty', params: { name: lake.name },
       options: makeOptions(lake.county, wrong),
       correctAnswer: lake.county,
       points: pts,
@@ -424,7 +434,7 @@ const Questions = (() => {
       return {
         type: 'mcq',
         category: 'Fjords',
-        text: 'What is the longest fjord in Norway?',
+        tpl: 'q.longestFjord',
         options: makeOptions(fjord.name, wrongNames),
         correctAnswer: fjord.name,
         points: pts,
@@ -435,7 +445,7 @@ const Questions = (() => {
     return {
       type: 'mcq',
       category: 'Fjords',
-      text: `In which county is ${fjord.name} located?`,
+      tpl: 'q.inCounty', params: { name: fjord.name },
       options: makeOptions(fjord.county, wrong),
       correctAnswer: fjord.county,
       points: pts,
@@ -446,14 +456,15 @@ const Questions = (() => {
 
   function genNorwayCityQuestion(city, allCities, gameDifficulty) {
     const pts = POINTS[gameDifficulty];
-    const variant = Math.random() < 0.5 ? 'inCounty' : 'largestCity';
+    // Only ask "largest city in county" for cities verified as the largest there.
+    const variant = (city.largestInCounty && Math.random() >= 0.5) ? 'largestCity' : 'inCounty';
 
     if (variant === 'inCounty') {
       const wrong = distractors(allCities, city, 3, c => c.county);
       return {
         type: 'mcq',
         category: 'Cities',
-        text: `In which county is ${city.name} located?`,
+        tpl: 'q.inCounty', params: { name: city.name },
         options: makeOptions(city.county, wrong),
         correctAnswer: city.county,
         points: pts,
@@ -463,7 +474,7 @@ const Questions = (() => {
       return {
         type: 'mcq',
         category: 'Cities',
-        text: `Which city is the largest in ${city.county}?`,
+        tpl: 'q.largestCityIn', params: { county: city.county },
         options: makeOptions(city.name, wrong),
         correctAnswer: city.name,
         points: pts,
@@ -481,7 +492,7 @@ const Questions = (() => {
       return {
         type: 'mcq',
         category: 'States',
-        text: `What is the capital of ${state.name}?`,
+        tpl: 'q.stateCapital', params: { state: state.name },
         options: makeOptions(state.capital, wrong),
         correctAnswer: state.capital,
         points: pts,
@@ -491,7 +502,7 @@ const Questions = (() => {
       return {
         type: 'mcq',
         category: 'States',
-        text: `Which state has "${state.capital}" as its capital?`,
+        tpl: 'q.stateOfCapital', params: { capital: state.capital },
         options: makeOptions(state.name, wrong),
         correctAnswer: state.name,
         points: pts,
@@ -510,7 +521,7 @@ const Questions = (() => {
     return {
       type: 'mcq',
       category: 'Cities',
-      text: `In which state is ${city.name} located?`,
+      tpl: 'q.cityState', params: { name: city.name },
       options: makeOptions(city.state, wrong),
       correctAnswer: city.state,
       points: POINTS[gameDifficulty],
@@ -522,9 +533,9 @@ const Questions = (() => {
     return {
       type: 'usa-map',
       category: 'Map',
-      text: `Click on ${state.name} on the map.`,
+      tpl: 'q.clickOn', params: { name: state.name },
       targetStateName: state.name,
-      capitalText:    `What is the capital of ${state.name}?`,
+      capitalTpl:    'q.stateCapital', capitalParams: { state: state.name },
       capitalOptions: shuffle([state.capital, ...wrongCapitals]),
       correctAnswer:  state.capital,   // used for session.checkAnswer comparison
       correctStateName: state.name,    // used for display when wrong state is clicked
@@ -579,7 +590,8 @@ const Questions = (() => {
             }
             break;
           case 'flags':
-            for (const country of eligibleCountries) {
+            // Territories that fly another country's flag (French Guiana → France) are skipped.
+            for (const country of eligibleCountries.filter(c => !c.noFlag)) {
               pool.push({ ...genFlagQuestion(country, cntryDistPool, gameDifficulty), subject: country.name });
             }
             break;

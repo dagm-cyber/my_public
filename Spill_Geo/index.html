@@ -15,37 +15,41 @@
     <div class="hero">
       <div class="hero-icon">🌍</div>
       <h1 class="hero-title">GeoQuiz</h1>
-      <p class="hero-subtitle">How well do you know our planet?</p>
+      <p class="hero-subtitle" data-i18n="start.subtitle">How well do you know our planet?</p>
     </div>
     <div class="lang-row">
-      <span class="lang-row-label">Names shown in:</span>
+      <span class="lang-row-label" data-i18n="start.uiLang">Language:</span>
+      <div class="pill-group ui-lang-group" id="ui-lang-group"></div>
+    </div>
+    <div class="lang-row">
+      <span class="lang-row-label" data-i18n="start.namesIn">Names shown in:</span>
       <div class="lang-check-group" id="global-lang-group"></div>
     </div>
     <div class="mode-buttons">
       <button class="mode-btn" id="btn-mode-norway" onclick="App.selectMode('norway')">
         <span class="mode-flag">🇳🇴</span>
-        <span class="mode-name">Norway</span>
-        <span class="mode-desc">Counties, mountains, fjords &amp; cities</span>
+        <span class="mode-name" data-i18n="mode.norway">Norway</span>
+        <span class="mode-desc" data-i18n="mode.norway.desc">Counties, mountains, fjords &amp; cities</span>
       </button>
       <button class="mode-btn" id="btn-mode-world" onclick="App.selectMode('world')">
         <span class="mode-flag">🌍</span>
-        <span class="mode-name">World</span>
-        <span class="mode-desc">Countries, capitals, flags &amp; maps</span>
+        <span class="mode-name" data-i18n="mode.world">World</span>
+        <span class="mode-desc" data-i18n="mode.world.desc">Countries, capitals, flags &amp; maps</span>
       </button>
       <button class="mode-btn" id="btn-mode-usa" onclick="App.selectMode('usa')">
         <span class="mode-flag">🇺🇸</span>
-        <span class="mode-name">United States</span>
-        <span class="mode-desc">States, capitals &amp; major cities</span>
+        <span class="mode-name" data-i18n="mode.usa">United States</span>
+        <span class="mode-desc" data-i18n="mode.usa.desc">States, capitals &amp; major cities</span>
       </button>
       <button class="mode-btn" id="btn-mode-fillmap" onclick="FillMap.openSetup()">
         <span class="mode-flag">🗺️</span>
-        <span class="mode-name">Fill the Map</span>
-        <span class="mode-desc">Colour every country, state or Haugesund street until the map is full</span>
+        <span class="mode-name" data-i18n="mode.fillmap">Fill the Map</span>
+        <span class="mode-desc" data-i18n="mode.fillmap.desc">Colour every country, state or Haugesund street until the map is full</span>
       </button>
       <button class="mode-btn" id="btn-mode-study" onclick="Study.open()">
         <span class="mode-flag">📚</span>
-        <span class="mode-name">Study</span>
-        <span class="mode-desc">Browse &amp; flashcards for all topics</span>
+        <span class="mode-name" data-i18n="mode.study">Study</span>
+        <span class="mode-desc" data-i18n="mode.study.desc">Browse &amp; flashcards for all topics</span>
       </button>
     </div>
   </div>
@@ -55,58 +59,58 @@
 <div id="screen-settings" class="screen">
   <div class="screen-content">
     <div class="screen-header">
-      <button class="back-btn" onclick="App.showScreen('screen-start')">← Back</button>
-      <h2 id="settings-title">Settings</h2>
+      <button class="back-btn" onclick="App.showScreen('screen-start')" data-i18n="common.back">← Back</button>
+      <h2 id="settings-title" data-i18n="settings.title">Settings</h2>
     </div>
 
     <div class="settings-section">
       <div class="settings-label-row">
-        <h3 class="settings-label">Categories</h3>
+        <h3 class="settings-label" data-i18n="settings.categories">Categories</h3>
         <button class="link-btn" id="cat-toggle-all" onclick="App.toggleAllCategories()">Deselect All</button>
       </div>
       <div id="categories-container" class="categories-grid"></div>
     </div>
 
     <div class="settings-section" id="lang-section" style="display:none">
-      <h3 class="settings-label">Language of names</h3>
+      <h3 class="settings-label" data-i18n="settings.namesLang">Language of names</h3>
       <div class="lang-check-group" id="lang-group"></div>
-      <p class="settings-hint">Tick both to show English first, then Norwegian.</p>
+      <p class="settings-hint" data-i18n="settings.namesHint">Tick both to show English first, then Norwegian.</p>
     </div>
 
     <div class="settings-section">
-      <h3 class="settings-label">Difficulty</h3>
+      <h3 class="settings-label" data-i18n="settings.difficulty">Difficulty</h3>
       <div class="pill-group" id="diff-group">
-        <button class="pill-btn" data-diff="easy"   onclick="App.setDifficulty('easy')">Easy</button>
-        <button class="pill-btn active" data-diff="medium" onclick="App.setDifficulty('medium')">Medium</button>
-        <button class="pill-btn" data-diff="hard"   onclick="App.setDifficulty('hard')">Hard</button>
+        <button class="pill-btn" data-diff="easy"   onclick="App.setDifficulty('easy')" data-i18n="diff.easy">Easy</button>
+        <button class="pill-btn active" data-diff="medium" onclick="App.setDifficulty('medium')" data-i18n="diff.medium">Medium</button>
+        <button class="pill-btn" data-diff="hard"   onclick="App.setDifficulty('hard')" data-i18n="diff.hard">Hard</button>
       </div>
       <p class="settings-hint" id="diff-hint">Medium: common countries and landmarks.</p>
     </div>
 
     <div class="settings-section" id="continent-section" style="display:none">
-      <h3 class="settings-label">Continent</h3>
+      <h3 class="settings-label" data-i18n="settings.continent">Continent</h3>
       <div class="pill-group" id="continent-group">
-        <button class="pill-btn active" data-continent="all"           onclick="App.setContinent('all')">🌍 All</button>
-        <button class="pill-btn" data-continent="Europe"          onclick="App.setContinent('Europe')">Europe</button>
-        <button class="pill-btn" data-continent="Asia"            onclick="App.setContinent('Asia')">Asia</button>
-        <button class="pill-btn" data-continent="Africa"          onclick="App.setContinent('Africa')">Africa</button>
-        <button class="pill-btn" data-continent="North America"   onclick="App.setContinent('North America')">N. America</button>
-        <button class="pill-btn" data-continent="South America"   onclick="App.setContinent('South America')">S. America</button>
-        <button class="pill-btn" data-continent="Oceania"         onclick="App.setContinent('Oceania')">Oceania</button>
+        <button class="pill-btn active" data-continent="all"           onclick="App.setContinent('all')" data-i18n="cont.all">🌍 All</button>
+        <button class="pill-btn" data-continent="Europe"          onclick="App.setContinent('Europe')" data-i18n="cont.Europe">Europe</button>
+        <button class="pill-btn" data-continent="Asia"            onclick="App.setContinent('Asia')" data-i18n="cont.Asia">Asia</button>
+        <button class="pill-btn" data-continent="Africa"          onclick="App.setContinent('Africa')" data-i18n="cont.Africa">Africa</button>
+        <button class="pill-btn" data-continent="North America"   onclick="App.setContinent('North America')" data-i18n="cont.North America">N. America</button>
+        <button class="pill-btn" data-continent="South America"   onclick="App.setContinent('South America')" data-i18n="cont.South America">S. America</button>
+        <button class="pill-btn" data-continent="Oceania"         onclick="App.setContinent('Oceania')" data-i18n="cont.Oceania">Oceania</button>
       </div>
     </div>
 
     <div class="settings-section">
-      <h3 class="settings-label">Timer per Question</h3>
+      <h3 class="settings-label" data-i18n="settings.timer">Timer per Question</h3>
       <div class="pill-group" id="timer-group">
-        <button class="pill-btn active" data-timer="0"  onclick="App.setTimer(0)">Off</button>
+        <button class="pill-btn active" data-timer="0"  onclick="App.setTimer(0)" data-i18n="settings.timerOff">Off</button>
         <button class="pill-btn"        data-timer="15" onclick="App.setTimer(15)">15 s</button>
         <button class="pill-btn"        data-timer="30" onclick="App.setTimer(30)">30 s</button>
       </div>
     </div>
 
     <div class="settings-section">
-      <h3 class="settings-label">Number of Questions</h3>
+      <h3 class="settings-label" data-i18n="settings.count">Number of Questions</h3>
       <div class="pill-group" id="count-group">
         <button class="pill-btn" data-count="10" onclick="App.setCount(10)">10</button>
         <button class="pill-btn active" data-count="20" onclick="App.setCount(20)">20</button>
@@ -114,9 +118,7 @@
       </div>
     </div>
 
-    <button class="btn-primary btn-large btn-start" id="btn-start" onclick="App.startGame()">
-      Start Quiz →
-    </button>
+    <button class="btn-primary btn-large btn-start" id="btn-start" onclick="App.startGame()" data-i18n="settings.startQuiz">Start Quiz →</button>
   </div>
 </div>
 
@@ -127,7 +129,7 @@
       <div class="progress-fill" id="progress-fill"></div>
     </div>
     <div class="quiz-meta">
-      <button class="quit-btn" onclick="App.quitGame()" title="Quit game">✕ Quit</button>
+      <button class="quit-btn" onclick="App.quitGame()" title="Quit game" data-i18n="common.quit" data-i18n-title="common.quitTitle">✕ Quit</button>
       <span class="question-counter" id="question-counter">1 / 10</span>
       <span class="countdown-text" id="countdown-text"></span>
       <span class="score-badge" id="score-badge">0 pts</span>
@@ -142,7 +144,7 @@
       <span class="question-category-tag" id="question-category-tag"></span>
 
       <div class="question-image-wrap" id="question-image-wrap">
-        <img id="question-image" src="" alt="Question image" loading="lazy">
+        <img id="question-image" src="" alt="Question image" data-i18n-alt="quiz.imageAlt" loading="lazy">
       </div>
 
       <p class="question-text" id="question-text"></p>
@@ -155,12 +157,13 @@
           id="text-answer-input"
           class="text-answer-input"
           placeholder="Type your answer…"
+          data-i18n-placeholder="quiz.placeholder"
           autocomplete="off"
           autocorrect="off"
           autocapitalize="none"
           spellcheck="false"
         >
-        <button class="btn-primary" id="text-answer-submit" onclick="App.submitTextAnswer()">Submit</button>
+        <button class="btn-primary" id="text-answer-submit" onclick="App.submitTextAnswer()" data-i18n="quiz.submit">Submit</button>
       </div>
 
       <div class="feedback-box" id="feedback-box">
@@ -178,7 +181,7 @@
 <div id="screen-map" class="screen">
   <div class="map-ui-layer">
     <div class="map-question-card" id="map-question-card">
-      <span class="question-category-tag">📍 Locate on Map</span>
+      <span class="question-category-tag" data-i18n="map.locate">📍 Locate on Map</span>
       <p id="map-question-text"></p>
       <!-- Capital follow-up: shown after state is found correctly -->
       <div id="map-capital-section" style="display:none">
@@ -189,10 +192,10 @@
     <div class="map-feedback-toast" id="map-feedback-toast">
       <span class="feedback-icon" id="map-feedback-icon"></span>
       <span id="map-feedback-text"></span>
-      <button class="btn-primary btn-sm" id="map-next-btn" onclick="App.advanceFromMap()">Next →</button>
+      <button class="btn-primary btn-sm" id="map-next-btn" onclick="App.advanceFromMap()" data-i18n="common.next">Next →</button>
     </div>
     <div class="map-score-pill" id="map-score-pill">0 pts</div>
-    <button class="quit-btn quit-btn-map" onclick="App.quitGame()" title="Quit game">✕ Quit</button>
+    <button class="quit-btn quit-btn-map" onclick="App.quitGame()" title="Quit game" data-i18n="common.quit" data-i18n-title="common.quitTitle">✕ Quit</button>
   </div>
   <div id="leaflet-map"></div>
 </div>
@@ -201,25 +204,25 @@
 <div id="screen-fillmap-setup" class="screen">
   <div class="screen-content">
     <div class="screen-header">
-      <button class="back-btn" onclick="App.showScreen('screen-start')">← Back</button>
-      <h2>🗺️ Fill the Map</h2>
+      <button class="back-btn" onclick="App.showScreen('screen-start')" data-i18n="common.back">← Back</button>
+      <h2 data-i18n="fm.title">🗺️ Fill the Map</h2>
     </div>
 
-    <p class="settings-hint" style="margin-bottom:20px">
+    <p class="settings-hint" style="margin-bottom:20px" data-i18n="fm.intro">
       Colour in every region one by one. Correct picks turn green and stay filled;
       a wrong pick reveals the target in red. Keep going until the whole map is full.
     </p>
 
     <div class="settings-section">
-      <h3 class="settings-label">What to fill</h3>
+      <h3 class="settings-label" data-i18n="fm.whatToFill">What to fill</h3>
       <div class="pill-group" id="fm-scope-group">
-        <button class="pill-btn active" data-scope="world"     onclick="FillMap.setScope('world')">🌍 World countries</button>
-        <button class="pill-btn"        data-scope="continent" onclick="FillMap.setScope('continent')">🧭 One continent</button>
-        <button class="pill-btn"        data-scope="usa"       onclick="FillMap.setScope('usa')">🇺🇸 US states</button>
-        <button class="pill-btn"        data-scope="haugesund-sentrum" onclick="FillMap.setScope('haugesund-sentrum')">🏙️ Haugesund sentrum streets</button>
-        <button class="pill-btn"        data-scope="haugesund-kommune" onclick="FillMap.setScope('haugesund-kommune')">🏘️ All Haugesund kommune streets</button>
+        <button class="pill-btn active" data-scope="world"     onclick="FillMap.setScope('world')" data-i18n="fm.scope.world">🌍 World countries</button>
+        <button class="pill-btn"        data-scope="continent" onclick="FillMap.setScope('continent')" data-i18n="fm.scope.continent">🧭 One continent</button>
+        <button class="pill-btn"        data-scope="usa"       onclick="FillMap.setScope('usa')" data-i18n="fm.scope.usa">🇺🇸 US states</button>
+        <button class="pill-btn"        data-scope="haugesund-sentrum" onclick="FillMap.setScope('haugesund-sentrum')" data-i18n="fm.scope.sentrum">🏙️ Haugesund sentrum streets</button>
+        <button class="pill-btn"        data-scope="haugesund-kommune" onclick="FillMap.setScope('haugesund-kommune')" data-i18n="fm.scope.kommune">🏘️ All Haugesund kommune streets</button>
       </div>
-      <p class="settings-hint" id="fm-street-hint" style="display:none">
+      <p class="settings-hint" id="fm-street-hint" style="display:none" data-i18n="fm.streetHint">
         The map shows buildings, parks, water and landmarks for orientation — street names stay hidden.
         Zoom in to hit the streets more easily. Sentrum has about 60 streets; the whole kommune has 500+.
         Map data © OpenStreetMap contributors.
@@ -229,33 +232,31 @@
     <div class="settings-section" id="fm-continent-section" style="display:none">
       <h3 class="settings-label">Continent</h3>
       <div class="pill-group" id="fm-continent-group">
-        <button class="pill-btn active" data-continent="Europe"        onclick="FillMap.setContinent('Europe')">Europe</button>
-        <button class="pill-btn"        data-continent="Asia"          onclick="FillMap.setContinent('Asia')">Asia</button>
-        <button class="pill-btn"        data-continent="Africa"        onclick="FillMap.setContinent('Africa')">Africa</button>
-        <button class="pill-btn"        data-continent="North America" onclick="FillMap.setContinent('North America')">N. America</button>
-        <button class="pill-btn"        data-continent="South America" onclick="FillMap.setContinent('South America')">S. America</button>
-        <button class="pill-btn"        data-continent="Oceania"       onclick="FillMap.setContinent('Oceania')">Oceania</button>
+        <button class="pill-btn active" data-continent="Europe"        onclick="FillMap.setContinent('Europe')" data-i18n="cont.Europe">Europe</button>
+        <button class="pill-btn"        data-continent="Asia"          onclick="FillMap.setContinent('Asia')" data-i18n="cont.Asia">Asia</button>
+        <button class="pill-btn"        data-continent="Africa"        onclick="FillMap.setContinent('Africa')" data-i18n="cont.Africa">Africa</button>
+        <button class="pill-btn"        data-continent="North America" onclick="FillMap.setContinent('North America')" data-i18n="cont.North America">N. America</button>
+        <button class="pill-btn"        data-continent="South America" onclick="FillMap.setContinent('South America')" data-i18n="cont.South America">S. America</button>
+        <button class="pill-btn"        data-continent="Oceania"       onclick="FillMap.setContinent('Oceania')" data-i18n="cont.Oceania">Oceania</button>
       </div>
     </div>
 
     <div class="settings-section">
-      <h3 class="settings-label">Language of names</h3>
+      <h3 class="settings-label" data-i18n="settings.namesLang">Language of names</h3>
       <div class="lang-check-group" id="fm-lang-group"></div>
-      <p class="settings-hint">Tick both to show English first, then Norwegian.</p>
+      <p class="settings-hint" data-i18n="settings.namesHint">Tick both to show English first, then Norwegian.</p>
     </div>
 
     <div class="settings-section">
-      <h3 class="settings-label">Practice help</h3>
+      <h3 class="settings-label" data-i18n="fm.practiceHelp">Practice help</h3>
       <label class="lang-check">
         <input type="checkbox" id="fm-show-labels" onchange="FillMap.setShowLabels(this.checked)">
-        <span> 🏷️ Show names on the map</span>
+        <span data-i18n="fm.showLabels">🏷️ Show names on the map</span>
       </label>
-      <p class="settings-hint">Each region's name appears once you've picked it — right or wrong.</p>
+      <p class="settings-hint" data-i18n="fm.showLabelsHint">Each region's name appears once you've picked it — right or wrong.</p>
     </div>
 
-    <button class="btn-primary btn-large btn-start" id="fm-start-btn" onclick="FillMap.startFromSetup()">
-      Start →
-    </button>
+    <button class="btn-primary btn-large btn-start" id="fm-start-btn" onclick="FillMap.startFromSetup()" data-i18n="common.start">Start →</button>
   </div>
 </div>
 
@@ -263,7 +264,7 @@
 <div id="screen-fillmap" class="screen">
   <div class="map-ui-layer">
     <div class="map-question-card fillmap-panel">
-      <span class="question-category-tag">🗺️ Fill the Map — find:</span>
+      <span class="question-category-tag" data-i18n="fm.find">🗺️ Fill the Map — find:</span>
       <p class="fillmap-target" id="fillmap-target">—</p>
       <div class="fillmap-progress-bar"><div class="fillmap-progress-fill" id="fillmap-progress-fill"></div></div>
       <div class="fillmap-stats">
@@ -278,8 +279,8 @@
         <span class="feedback-icon fillmap-dialog-icon">✗</span>
         <p class="fillmap-dialog-text" id="fillmap-dialog-text"></p>
         <div class="fillmap-dialog-btns">
-          <button class="btn-secondary" onclick="FillMap.restart()">↻ Start Over</button>
-          <button class="btn-primary" onclick="FillMap.continueGame()">Continue →</button>
+          <button class="btn-secondary" onclick="FillMap.restart()" data-i18n="fm.startOver">↻ Start Over</button>
+          <button class="btn-primary" onclick="FillMap.continueGame()" data-i18n="fm.continue">Continue →</button>
         </div>
       </div>
     </div>
@@ -288,20 +289,20 @@
     <div class="fillmap-dialog" id="fillmap-complete">
       <div class="fillmap-dialog-box">
         <span class="feedback-icon fillmap-complete-icon">🏁</span>
-        <h3 class="fillmap-complete-title">Map complete!</h3>
+        <h3 class="fillmap-complete-title" data-i18n="fm.complete">Map complete!</h3>
         <p class="fillmap-complete-stats" id="fillmap-complete-stats"></p>
         <button class="btn-primary fillmap-practice-btn" id="fillmap-practice-btn" style="display:none" onclick="FillMap.practiceMissed()">
-          🎯 Practice the ones you missed (<span id="fillmap-practice-count">0</span>)
+          <span data-i18n="fm.practiceMissed">🎯 Practice the ones you missed</span> (<span id="fillmap-practice-count">0</span>)
         </button>
         <div class="fillmap-dialog-btns">
-          <button class="btn-secondary" onclick="App.showScreen('screen-start')">🏠 Home</button>
-          <button class="btn-primary" onclick="FillMap.openSetup()">Play Again</button>
+          <button class="btn-secondary" onclick="App.showScreen('screen-start')" data-i18n="common.home">🏠 Home</button>
+          <button class="btn-primary" onclick="FillMap.openSetup()" data-i18n="common.playAgain">Play Again</button>
         </div>
       </div>
     </div>
 
     <div class="map-score-pill" id="fillmap-score-pill">0 filled</div>
-    <button class="quit-btn quit-btn-map" onclick="FillMap.quit()" title="Quit game">✕ Quit</button>
+    <button class="quit-btn quit-btn-map" onclick="FillMap.quit()" title="Quit game" data-i18n="common.quit" data-i18n-title="common.quitTitle">✕ Quit</button>
   </div>
   <div id="fillmap-map"></div>
 </div>
@@ -327,12 +328,12 @@
     </div>
 
     <div class="results-actions">
-      <button class="btn-secondary" onclick="App.showScreen('screen-start')">Change Mode</button>
-      <button class="btn-primary" onclick="App.playAgain()">Play Again</button>
+      <button class="btn-secondary" onclick="App.showScreen('screen-start')" data-i18n="res.changeMode">Change Mode</button>
+      <button class="btn-primary" onclick="App.playAgain()" data-i18n="common.playAgain">Play Again</button>
     </div>
 
     <div class="highscore-section" id="highscore-section">
-      <h3>Best Scores</h3>
+      <h3 data-i18n="res.best">Best Scores</h3>
       <div id="highscore-list"></div>
     </div>
   </div>
@@ -342,41 +343,41 @@
 <div id="screen-study" class="screen">
   <div class="screen-content">
     <div class="screen-header">
-      <button class="back-btn" onclick="App.showScreen('screen-start')">← Back</button>
-      <h2>Study</h2>
+      <button class="back-btn" onclick="App.showScreen('screen-start')" data-i18n="common.back">← Back</button>
+      <h2 data-i18n="study.title">Study</h2>
     </div>
 
-    <div id="study-loading" style="display:none; text-align:center; padding:40px; color:var(--text-muted)">Loading…</div>
+    <div id="study-loading" style="display:none; text-align:center; padding:40px; color:var(--text-muted)" data-i18n="common.loading">Loading…</div>
 
     <div id="study-content">
       <!-- Mode tabs -->
       <div class="study-mode-tabs">
-        <button class="study-tab active" data-mode="world"  onclick="Study.setMode('world')">🌍 World</button>
-        <button class="study-tab"        data-mode="usa"    onclick="Study.setMode('usa')">🇺🇸 USA</button>
-        <button class="study-tab"        data-mode="norway" onclick="Study.setMode('norway')">🇳🇴 Norway</button>
+        <button class="study-tab active" data-mode="world"  onclick="Study.setMode('world')" data-i18n="study.world">🌍 World</button>
+        <button class="study-tab"        data-mode="usa"    onclick="Study.setMode('usa')" data-i18n="study.usa">🇺🇸 USA</button>
+        <button class="study-tab"        data-mode="norway" onclick="Study.setMode('norway')" data-i18n="study.norway">🇳🇴 Norway</button>
       </div>
 
       <!-- View toggle -->
       <div class="pill-group study-view-row">
-        <button class="pill-btn active" id="view-browse" onclick="Study.setView('browse')">📋 Browse</button>
-        <button class="pill-btn"        id="view-flash"  onclick="Study.setView('flash')">🃏 Flashcards</button>
-        <button class="pill-btn"        id="view-map"    onclick="Study.setView('map')">🗺️ Map</button>
+        <button class="pill-btn active" id="view-browse" onclick="Study.setView('browse')" data-i18n="study.browse">📋 Browse</button>
+        <button class="pill-btn"        id="view-flash"  onclick="Study.setView('flash')" data-i18n="study.flash">🃏 Flashcards</button>
+        <button class="pill-btn"        id="view-map"    onclick="Study.setView('map')" data-i18n="study.map">🗺️ Map</button>
       </div>
 
       <!-- Norway sub-category tabs -->
       <div id="norway-sub-tabs" class="norway-sub-tabs" style="display:none">
-        <button class="norway-sub-tab active" data-cat="counties"  onclick="Study.setNorwayCategory('counties')">🏛️ Counties</button>
-        <button class="norway-sub-tab"        data-cat="mountains" onclick="Study.setNorwayCategory('mountains')">⛰️ Mountains</button>
-        <button class="norway-sub-tab"        data-cat="lakes"     onclick="Study.setNorwayCategory('lakes')">💧 Lakes</button>
-        <button class="norway-sub-tab"        data-cat="fjords"    onclick="Study.setNorwayCategory('fjords')">🌊 Fjords</button>
-        <button class="norway-sub-tab"        data-cat="cities"    onclick="Study.setNorwayCategory('cities')">🏙️ Cities</button>
+        <button class="norway-sub-tab active" data-cat="counties"  onclick="Study.setNorwayCategory('counties')" data-i18n="study.counties">🏛️ Counties</button>
+        <button class="norway-sub-tab"        data-cat="mountains" onclick="Study.setNorwayCategory('mountains')" data-i18n="study.mountains">⛰️ Mountains</button>
+        <button class="norway-sub-tab"        data-cat="lakes"     onclick="Study.setNorwayCategory('lakes')" data-i18n="study.lakes">💧 Lakes</button>
+        <button class="norway-sub-tab"        data-cat="fjords"    onclick="Study.setNorwayCategory('fjords')" data-i18n="study.fjords">🌊 Fjords</button>
+        <button class="norway-sub-tab"        data-cat="cities"    onclick="Study.setNorwayCategory('cities')" data-i18n="study.cities">🏙️ Cities</button>
       </div>
 
       <!-- BROWSE VIEW -->
       <div id="study-browse">
         <div class="study-search-row">
           <input type="text" id="study-search" class="study-search-input"
-                 placeholder="Search…"
+                 placeholder="Search…" data-i18n-placeholder="study.search"
                  autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
                  oninput="Study.onSearch(this.value)">
           <select id="study-filter" class="study-filter-select" onchange="Study.onFilter(this.value)"></select>
@@ -393,24 +394,24 @@
         <div class="flashcard" id="flashcard" onclick="Study.flip()">
           <div class="flash-side" id="flash-front"></div>
           <div class="flash-side" id="flash-back" style="display:none"></div>
-          <div class="flash-hint" id="flash-hint">Tap card to reveal answer</div>
+          <div class="flash-hint" id="flash-hint" data-i18n="study.tapReveal">Tap card to reveal answer</div>
         </div>
 
         <div class="flash-nav">
-          <button class="flash-nav-btn" onclick="Study.prev()">← Prev</button>
+          <button class="flash-nav-btn" onclick="Study.prev()" data-i18n="study.prev">← Prev</button>
           <span class="flash-counter" id="flash-counter">1 / 1</span>
-          <button class="flash-nav-btn" onclick="Study.next()">Next →</button>
+          <button class="flash-nav-btn" onclick="Study.next()" data-i18n="common.next">Next →</button>
         </div>
 
         <div class="flash-actions">
-          <button class="btn-secondary" onclick="Study.shuffle()">🔀 Shuffle</button>
+          <button class="btn-secondary" onclick="Study.shuffle()" data-i18n="study.shuffle">🔀 Shuffle</button>
         </div>
       </div>
 
       <!-- MAP VIEW -->
       <div id="study-map-panel" style="display:none">
         <div id="study-leaflet-map"></div>
-        <p class="study-map-tip">Click a country or state for details · Scroll or pinch to zoom</p>
+        <p class="study-map-tip" data-i18n="study.mapTip">Click a country or state for details · Scroll or pinch to zoom</p>
       </div>
     </div><!-- /study-content -->
   </div>
@@ -419,6 +420,7 @@
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
 <script src="js/lang.js"></script>
 <script src="js/data.js"></script>
+<script src="js/geo-features.js"></script>
 <script src="js/questions.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/map-module.js"></script>

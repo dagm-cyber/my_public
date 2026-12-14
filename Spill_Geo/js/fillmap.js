@@ -6,8 +6,6 @@
    ───────────────────────────────────────────────────────── */
 const FillMap = (() => {
 
-  const GEOJSON_URL =
-    'https://d2ad6b4ur7yvpq.cloudfront.net/naturalearth-3.3.0/ne_110m_admin_0_countries.geojson';
   const US_STATES_URL =
     'https://cdn.jsdelivr.net/gh/PublicaMundi/MappingAPI/data/geojson/us-states.json';
 
@@ -167,13 +165,13 @@ const FillMap = (() => {
 
   function startFromSetup() {
     const btn = _el('fm-start-btn');
-    if (btn) { btn.textContent = 'Loading…'; btn.disabled = true; }
+    if (btn) { btn.textContent = Lang.t('common.loading'); btn.disabled = true; }
     start(setup.scope, setup.continent)
       .catch(err => {
         console.error('Fill the Map failed to start:', err);
-        alert('Failed to load map data. Please check your connection and try again.');
+        alert(Lang.t('fm.loadFailed'));
       })
-      .finally(() => { if (btn) { btn.textContent = 'Start →'; btn.disabled = false; } });
+      .finally(() => { if (btn) { btn.textContent = Lang.t('common.start'); btn.disabled = false; } });
   }
 
   // ── Map / layer building ─────────────────────────────────
@@ -355,8 +353,8 @@ const FillMap = (() => {
   }
 
   function _worldKey(props, byIso2, byName) {
-    const iso = (props.iso_a2 || props.ISO_A2 || '').toUpperCase();
-    if (iso && iso.length === 2 && iso !== '-9' && byIso2.has(iso)) return iso;
+    const iso = GeoFeatures.iso2(props);
+    if (iso && byIso2.has(iso)) return iso;
     const nm   = props.admin || props.ADMIN || props.name || props.NAME || '';
     const norm = _normName(nm);
     if (byName.has(norm)) return byName.get(norm);
@@ -375,8 +373,7 @@ const FillMap = (() => {
     for (const [alias, iso] of Object.entries(NAME_ALIASES)) byName.set(alias, iso.toUpperCase());
 
     if (!worldLayer) {
-      const res = await fetch(GEOJSON_URL);
-      const geo = await res.json();
+      const geo = await GeoFeatures.loadWorld();
       worldLayer = L.geoJSON(geo, {
         style: () => ({ ...AREA_STYLES.default }),
         onEachFeature: (f, layer) => _bindFeature(layer),
@@ -467,7 +464,7 @@ const FillMap = (() => {
 
   function _layerName(layer) {
     const p = layer.feature?.properties || {};
-    return layer.__fmName || p.admin || p.ADMIN || p.name || p.NAME || '?';
+    return layer.__fmLabel || layer.__fmName || p.admin || p.ADMIN || p.name || p.NAME || '?';
   }
 
   // ── Game flow ────────────────────────────────────────────
@@ -636,16 +633,17 @@ const FillMap = (() => {
 
   function _openDialog(clickedName) {
     S.dialogOpen = true;
-    _el('fillmap-dialog-text').innerHTML =
-      `You picked <b>${_escHtml(Lang.name(clickedName, S.langs))}</b>. ` +
-      `<b>${_escHtml(Lang.name(S.current.name, S.langs))}</b> is shown in <span style="color:var(--error)">red</span>.`;
+    _el('fillmap-dialog-text').innerHTML = Lang.t('fm.picked', {
+      clicked: _escHtml(Lang.name(clickedName, S.langs)),
+      target:  _escHtml(Lang.name(S.current.name, S.langs)),
+    });
     _el('fillmap-dialog').classList.add('visible');
   }
 
   function _updateStats() {
     _el('fillmap-progress').textContent  = `${S.doneCount} / ${S.total}`;
     _el('fillmap-mistakes').textContent  = `✗ ${S.mistakes}`;
-    _el('fillmap-score-pill').textContent = `${S.doneCount} / ${S.total} filled`;
+    _el('fillmap-score-pill').textContent = Lang.t('fm.filled', { done: S.doneCount, total: S.total });
     const pct = S.total ? (S.doneCount / S.total) * 100 : 0;
     _el('fillmap-progress-fill').style.width = `${pct}%`;
   }
@@ -653,12 +651,12 @@ const FillMap = (() => {
   function _finish() {
     S.finished = true;
     S.current  = null;
-    _el('fillmap-target').textContent = '✓ Done!';
+    _el('fillmap-target').textContent = Lang.t('fm.done');
     const correct = S.doneCount - S.mistakes;
     const pct     = S.total ? Math.round((correct / S.total) * 100) : 0;
     _el('fillmap-complete-stats').innerHTML =
-      `<b>${correct}</b> of <b>${S.total}</b> found on the first try (${pct}%)<br>` +
-      `<span style="color:var(--text-muted)">${S.mistakes} revealed after a wrong pick</span>`;
+      Lang.t('fm.stats', { correct, total: S.total, pct }) + '<br>' +
+      `<span style="color:var(--text-muted)">${_escHtml(Lang.t('fm.statsMissed', { n: S.mistakes }))}</span>`;
 
     const practiceBtn = _el('fillmap-practice-btn');
     if (practiceBtn) {
