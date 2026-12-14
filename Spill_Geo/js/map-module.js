@@ -2,9 +2,6 @@
    map-module.js  –  Leaflet map integration
    ───────────────────────────────────────────────────────── */
 const MapModule = (() => {
-  const GEOJSON_URL =
-    'https://d2ad6b4ur7yvpq.cloudfront.net/naturalearth-3.3.0/ne_110m_admin_0_countries.geojson';
-
   const US_STATES_URL =
     'https://cdn.jsdelivr.net/gh/PublicaMundi/MappingAPI/data/geojson/us-states.json';
 
@@ -59,8 +56,7 @@ const MapModule = (() => {
     }).addTo(map);
 
     try {
-      const res  = await fetch(GEOJSON_URL);
-      const data = await res.json();
+      const data = await GeoFeatures.loadWorld();
       _buildGeoLayer(data);
     } catch (err) {
       console.error('GeoJSON load failed:', err);
@@ -128,10 +124,8 @@ const MapModule = (() => {
     if (answered) return;
     answered = true;
 
-    // geojson.xyz CDN serves Natural Earth with lowercase property keys
-    // (iso_a2, admin, name). Fall back to uppercase for other GeoJSON sources.
     const props = feature.properties || {};
-    const iso   = (props.iso_a2 || props.ISO_A2 || '').toUpperCase();
+    const iso   = GeoFeatures.iso2(props);
     const isCorrect = iso !== '' && iso === _targetIso2;
 
     layer.setStyle(isCorrect ? STYLE_CORRECT : STYLE_WRONG);
@@ -139,8 +133,7 @@ const MapModule = (() => {
     // If wrong, also highlight where the correct country is
     if (!isCorrect && geoLayer) {
       geoLayer.eachLayer(l => {
-        const lProps = l.feature?.properties || {};
-        const lIso   = (lProps.iso_a2 || lProps.ISO_A2 || '').toUpperCase();
+        const lIso = GeoFeatures.iso2(l.feature?.properties);
         if (lIso === _targetIso2) {
           l.setStyle(STYLE_CORRECT);
           _correctLayer = l;
@@ -150,7 +143,7 @@ const MapModule = (() => {
 
     if (_callback) {
       const clickedName = props.admin || props.ADMIN || props.name || props.NAME || iso;
-      _callback(isCorrect, clickedName);
+      _callback(isCorrect, clickedName, iso);
     }
   }
 

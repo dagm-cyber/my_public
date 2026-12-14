@@ -32,7 +32,7 @@ const Study = (() => {
       _data = await Data.load(_mode);
     } catch (e) {
       _showLoading(false);
-      alert('Failed to load data. Please check your connection.');
+      alert(T('study.loadFailed'));
       return;
     }
     _buildCards();
@@ -58,7 +58,7 @@ const Study = (() => {
       _data = await Data.load(mode);
     } catch (e) {
       _showLoading(false);
-      alert('Failed to load data. Please check your connection.');
+      alert(T('study.loadFailed'));
       return;
     }
     _buildCards();
@@ -145,25 +145,26 @@ const Study = (() => {
 
     if (_mode === 'world') {
       const countries = _data.countries || [];
+      const withFlag  = countries.filter(c => !c.noFlag);
       if (_flashType === 'flag-name') {
-        _cards = countries.map(c => ({
-          front: { type: 'flag', iso2: c.iso2, label: 'Which country?' },
+        _cards = withFlag.map(c => ({
+          front: { type: 'flag', iso2: c.iso2, label: T('study.whichCountry') },
           back:  { type: 'text', main: c.name, sub: c.continent }
         }));
       } else if (_flashType === 'name-capital') {
         _cards = countries.filter(c => c.capital).map(c => ({
           front: { type: 'text', main: c.name, sub: c.continent },
-          back:  { type: 'text', main: c.capital, sub: 'Capital' }
+          back:  { type: 'text', main: c.capital, sub: T('study.capital') }
         }));
       } else if (_flashType === 'flag-capital') {
-        _cards = countries.filter(c => c.capital).map(c => ({
-          front: { type: 'flag', iso2: c.iso2, label: 'What is the capital?' },
+        _cards = withFlag.filter(c => c.capital).map(c => ({
+          front: { type: 'flag', iso2: c.iso2, label: T('study.whatCapital') },
           back:  { type: 'text', main: c.capital, sub: c.name }
         }));
       } else if (_flashType === 'name-currency') {
         _cards = countries.filter(c => c.currency).map(c => ({
           front: { type: 'text', main: c.name, sub: c.continent },
-          back:  { type: 'text', main: c.currency, sub: 'Currency' }
+          back:  { type: 'text', main: c.currency, sub: T('study.currency') }
         }));
       }
 
@@ -171,18 +172,18 @@ const Study = (() => {
       const states = _data.states || [];
       if (_flashType === 'state-capital') {
         _cards = states.map(s => ({
-          front: { type: 'text', main: s.name, sub: s.region },
-          back:  { type: 'text', main: s.capital, sub: 'Capital' }
+          front: { type: 'text', main: s.name, sub: Lang.term(s.region) },
+          back:  { type: 'text', main: s.capital, sub: T('study.capital') }
         }));
       } else if (_flashType === 'capital-state') {
         _cards = states.map(s => ({
-          front: { type: 'text', main: s.capital, sub: 'Capital of which state?' },
-          back:  { type: 'text', main: s.name, sub: s.region }
+          front: { type: 'text', main: s.capital, sub: T('study.capitalOfWhich') },
+          back:  { type: 'text', main: s.name, sub: Lang.term(s.region) }
         }));
       } else if (_flashType === 'state-abbr') {
         _cards = states.map(s => ({
-          front: { type: 'text', main: s.name, sub: s.region },
-          back:  { type: 'text', main: s.abbr, sub: 'Abbreviation' }
+          front: { type: 'text', main: s.name, sub: Lang.term(s.region) },
+          back:  { type: 'text', main: s.abbr, sub: T('study.abbr') }
         }));
       }
 
@@ -192,8 +193,8 @@ const Study = (() => {
 
       if (_norwayCat === 'counties') {
         _cards = counties.map(c => ({
-          front: { type: 'text', main: c.name,   sub: 'Which region?' },
-          back:  { type: 'text', main: c.region, sub: 'Center: ' + c.center }
+          front: { type: 'text', main: c.name,   sub: T('study.whichRegion') },
+          back:  { type: 'text', main: Lang.term(c.region), sub: T('study.center', { name: c.center }) }
         }));
       } else if (_norwayCat === 'mountains') {
         _cards = (geo.mountains || []).map(m => ({
@@ -203,17 +204,17 @@ const Study = (() => {
       } else if (_norwayCat === 'lakes') {
         _cards = (geo.lakes || []).map(l => ({
           front: { type: 'text', main: l.name,           sub: l.county },
-          back:  { type: 'text', main: l.area + ' km²',  sub: 'Depth: ' + l.depth + ' m' }
+          back:  { type: 'text', main: l.area + ' km²',  sub: l.depth ? T('study.depth', { n: l.depth }) : '' }
         }));
       } else if (_norwayCat === 'fjords') {
         _cards = (geo.fjords || []).map(f => ({
           front: { type: 'text', main: f.name,             sub: f.county },
-          back:  { type: 'text', main: f.length + ' km',   sub: 'Max depth: ' + f.maxDepth + ' m' }
+          back:  { type: 'text', main: f.length + ' km',   sub: T('study.maxDepth', { n: f.maxDepth }) }
         }));
       } else if (_norwayCat === 'cities') {
         _cards = (geo.cities || []).map(c => ({
           front: { type: 'text', main: c.name,    sub: c.county },
-          back:  { type: 'text', main: c.population ? c.population.toLocaleString() : '—', sub: 'Population' }
+          back:  { type: 'text', main: c.population ? c.population.toLocaleString() : '—', sub: T('study.population') }
         }));
       }
     }
@@ -288,8 +289,8 @@ const Study = (() => {
       const opt = document.createElement('option');
       opt.value = o;
       opt.textContent = o === 'all'
-        ? (_mode === 'world' ? '🌍 All Continents' : '🇺🇸 All Regions')
-        : o;
+        ? T(_mode === 'world' ? 'study.allContinents' : 'study.allRegions')
+        : (_mode === 'world' ? T('cont.' + o) : Lang.term(o));
       if (o === _browseFilter) opt.selected = true;
       sel.appendChild(opt);
     });
@@ -306,15 +307,15 @@ const Study = (() => {
 
     const opts = _mode === 'world'
       ? [
-          { value: 'flag-name',     label: '🚩 Flag → Country' },
-          { value: 'name-capital',  label: '🗺️ Country → Capital' },
-          { value: 'flag-capital',  label: '🚩 Flag → Capital' },
-          { value: 'name-currency', label: '💰 Country → Currency' },
+          { value: 'flag-name',     label: T('study.ft.flagName') },
+          { value: 'name-capital',  label: T('study.ft.nameCapital') },
+          { value: 'flag-capital',  label: T('study.ft.flagCapital') },
+          { value: 'name-currency', label: T('study.ft.nameCurrency') },
         ]
       : [
-          { value: 'state-capital', label: '🏛️ State → Capital' },
-          { value: 'capital-state', label: '🏛️ Capital → State' },
-          { value: 'state-abbr',    label: '🔤 State → Abbreviation' },
+          { value: 'state-capital', label: T('study.ft.stateCapital') },
+          { value: 'capital-state', label: T('study.ft.capitalState') },
+          { value: 'state-abbr',    label: T('study.ft.stateAbbr') },
         ];
 
     if (!opts.find(o => o.value === _flashType)) {
@@ -360,8 +361,9 @@ const Study = (() => {
             <div class="study-card-meta">
               ${c.capital  ? `<span>🏙️ ${_esc(_L(c.capital))}</span>`  : ''}
               <span>🌍 ${_esc(_L(c.continent))}</span>
-              ${c.currency ? `<span>💰 ${_esc(c.currency)}</span>` : ''}
-              ${c.language ? `<span>🗣️ ${_esc(c.language)}</span>` : ''}
+              ${c.currency ? `<span>💰 ${_esc(_L(c.currency))}</span>` : ''}
+              ${c.language ? `<span>🗣️ ${_esc(_L(c.language))}</span>` : ''}
+              ${_statusNote(c) ? `<span>🏳️ ${_esc(_statusNote(c))}</span>` : ''}
             </div>
           </div>
         </div>
@@ -384,7 +386,7 @@ const Study = (() => {
             <div class="study-card-name">${_esc(_L(s.name))}</div>
             <div class="study-card-meta">
               <span>🏛️ ${_esc(_L(s.capital))}</span>
-              <span>📍 ${_esc(s.region)}</span>
+              <span>📍 ${_esc(Lang.term(s.region))}</span>
             </div>
           </div>
         </div>
@@ -396,14 +398,15 @@ const Study = (() => {
 
       if (_norwayCat === 'counties') {
         let list = counties;
-        if (q) list = list.filter(c => c.name.toLowerCase().includes(q));
+        if (q) list = list.filter(c => [c.name, c.center, ...(c.alternateNames || [])]
+          .some(n => n.toLowerCase().includes(q)));
         grid.innerHTML = list.map(c => `
           <div class="study-card">
             <div class="study-card-emoji">🏛️</div>
             <div class="study-card-body">
-              <div class="study-card-name">${_esc(c.name)}</div>
+              <div class="study-card-name">${_esc([c.name, ...(c.alternateNames || [])].join(' – '))}</div>
               <div class="study-card-meta">
-                <span>📍 ${_esc(c.region)}</span>
+                <span>📍 ${_esc(Lang.term(c.region))}</span>
                 <span>🏙️ ${_esc(c.center)}</span>
               </div>
             </div>
@@ -437,7 +440,7 @@ const Study = (() => {
               <div class="study-card-name">${_esc(l.name)}</div>
               <div class="study-card-meta">
                 <span>📏 ${l.area} km²</span>
-                <span>🔱 ${l.depth} m depth</span>
+                ${l.depth ? `<span>🔱 ${_esc(T('study.depthShort', { n: l.depth }))}</span>` : ''}
                 <span>📍 ${_esc(l.county)}</span>
               </div>
             </div>
@@ -454,7 +457,7 @@ const Study = (() => {
               <div class="study-card-name">${_esc(f.name)}</div>
               <div class="study-card-meta">
                 <span>📏 ${f.length} km</span>
-                <span>🔱 ${f.maxDepth} m depth</span>
+                <span>🔱 ${_esc(T('study.depthShort', { n: f.maxDepth }))}</span>
                 <span>📍 ${_esc(f.county)}</span>
               </div>
             </div>
@@ -491,7 +494,7 @@ const Study = (() => {
     if (!frontEl || !backEl || !cardEl) return;
 
     if (!_cards.length) {
-      frontEl.innerHTML = '<div class="flash-main-text">No cards</div>';
+      frontEl.innerHTML = `<div class="flash-main-text">${_esc(T('study.noCards'))}</div>`;
       backEl.innerHTML  = '';
       if (counterEl) counterEl.textContent = '0 / 0';
       return;
@@ -508,7 +511,7 @@ const Study = (() => {
     cardEl.classList.toggle('flipped', _cardFlipped);
 
     if (hintEl) {
-      hintEl.textContent = _cardFlipped ? 'Tap card to show question' : 'Tap card to reveal answer';
+      hintEl.textContent = T(_cardFlipped ? 'study.tapQuestion' : 'study.tapReveal');
     }
   }
 
@@ -560,17 +563,16 @@ const Study = (() => {
     if (_mode === 'world') {
       if (!_worldGeoJson) {
         try {
-          const res = await fetch('https://d2ad6b4ur7yvpq.cloudfront.net/naturalearth-3.3.0/ne_110m_admin_0_countries.geojson');
-          _worldGeoJson = await res.json();
+          _worldGeoJson = await GeoFeatures.loadWorld();
         } catch (e) { console.error('World GeoJSON load failed', e); return; }
       }
       _studyGeoLayer = L.geoJSON(_worldGeoJson, {
         style: () => ({ ...STYLE_BASE }),
         onEachFeature(feature, layer) {
           const props   = feature.properties || {};
-          const iso2    = (props.iso_a2 || props.ISO_A2 || '').toLowerCase();
-          const name    = props.admin || props.ADMIN || props.name || '';
-          const country = (_data && _data.countries || []).find(c => c.iso2 === iso2);
+          const iso2    = GeoFeatures.iso2(props).toLowerCase();
+          const country = iso2 ? (_data && _data.countries || []).find(c => c.iso2 === iso2) : null;
+          const name    = country ? country.name : (props.admin || props.ADMIN || props.name || '');
 
           layer.on('mouseover', () => layer.setStyle(STYLE_HOVER));
           layer.on('mouseout',  () => layer.setStyle(STYLE_BASE));
@@ -582,8 +584,9 @@ const Study = (() => {
               ? `${flag}<strong>${_esc(_L(name))}</strong><br>
                  🏙️ ${_esc(country.capital ? _L(country.capital) : '—')}<br>
                  🌍 ${_esc(_L(country.continent))}
-                 ${country.currency ? `<br>💰 ${_esc(country.currency)}` : ''}
-                 ${country.language ? `<br>🗣️ ${_esc(country.language)}` : ''}`
+                 ${country.currency ? `<br>💰 ${_esc(_L(country.currency))}` : ''}
+                 ${country.language ? `<br>🗣️ ${_esc(_L(country.language))}` : ''}
+                 ${_statusNote(country) ? `<br>🏳️ ${_esc(_statusNote(country))}` : ''}`
               : `<strong>${_esc(_L(name))}</strong>`;
             layer.bindPopup(html, { className: 'study-dark-popup', maxWidth: 220 }).openPopup();
           });
@@ -611,7 +614,7 @@ const Study = (() => {
             const html = state
               ? `<strong>${_esc(_L(name))}</strong> <span style="color:#38bdf8">(${_esc(state.abbr)})</span><br>
                  🏛️ ${_esc(_L(state.capital))}<br>
-                 📍 ${_esc(state.region)}`
+                 📍 ${_esc(Lang.term(state.region))}`
               : `<strong>${_esc(_L(name))}</strong>`;
             layer.bindPopup(html, { className: 'study-dark-popup', maxWidth: 200 }).openPopup();
           });
@@ -644,6 +647,15 @@ const Study = (() => {
   // Localize an English name for display using the global language preference.
   function _L(name) {
     return (typeof Lang !== 'undefined') ? Lang.name(name, Lang.getGlobal()) : name;
+  }
+
+  function T(key, params) { return Lang.t(key, params); }
+
+  // "Territory of France" / "Disputed territory" for non-sovereign entries.
+  function _statusNote(c) {
+    if (c.status === 'territory') return T('study.territory', { country: _L(c.sovereign) });
+    if (c.status === 'disputed')  return T('study.disputed');
+    return '';
   }
 
   return {

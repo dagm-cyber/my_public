@@ -36,21 +36,25 @@ class QuizSession {
     return this.answers.filter(a => !a.correct);
   }
 
+  /** Compare form of a typed answer: case, accents, ø/æ, spaces and punctuation ignored. */
+  static normalize(str) {
+    return String(str || '').toLowerCase()
+      .replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss').replace(/[đð]/g, 'd').replace(/ł/g, 'l')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\p{L}\p{N}]/gu, '');
+  }
+
   // ── Private ────────────────────────────────────────────
 
   _evaluate(question, userAnswer) {
     if (question.type === 'text') {
-      const norm = str => (str || '').toLowerCase().trim()
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // strip accents
-      const correct  = norm(question.correctAnswer);
-      const answer   = norm(userAnswer);
-      const aliases  = (question.aliases || []).map(norm);
-      // Also accept the Norwegian form of the answer when available.
-      if (typeof Lang !== 'undefined') {
-        const no = Lang.toNo(question.correctAnswer);
-        if (no) aliases.push(norm(no));
-      }
-      return answer === correct || aliases.includes(answer);
+      const correct  = QuizSession.normalize(question.correctAnswer);
+      const answer   = QuizSession.normalize(userAnswer);
+      if (!answer) return false;
+      const aliases  = (question.aliases || []).slice();
+      // Also accept the Norwegian form and known alternative spellings.
+      if (typeof Lang !== 'undefined') aliases.push(...Lang.aliases(question.correctAnswer));
+      return answer === correct || aliases.map(QuizSession.normalize).includes(answer);
     }
     // mcq, mcq-image, map
     return userAnswer === question.correctAnswer;
