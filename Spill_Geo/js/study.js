@@ -152,12 +152,12 @@ const Study = (() => {
           back:  { type: 'text', main: c.name, sub: c.continent }
         }));
       } else if (_flashType === 'name-capital') {
-        _cards = countries.filter(c => c.capital).map(c => ({
+        _cards = countries.filter(c => c.capital && c.capitalQuiz !== false).map(c => ({
           front: { type: 'text', main: c.name, sub: c.continent },
           back:  { type: 'text', main: c.capital, sub: T('study.capital') }
         }));
       } else if (_flashType === 'flag-capital') {
-        _cards = withFlag.filter(c => c.capital).map(c => ({
+        _cards = withFlag.filter(c => c.capital && c.capitalQuiz !== false).map(c => ({
           front: { type: 'flag', iso2: c.iso2, label: T('study.whatCapital') },
           back:  { type: 'text', main: c.capital, sub: c.name }
         }));
@@ -655,6 +655,7 @@ const Study = (() => {
   function _statusNote(c) {
     if (c.status === 'territory') return T('study.territory', { country: _L(c.sovereign) });
     if (c.status === 'disputed')  return T('study.disputed');
+    if (c.status === 'partial')   return T(c.capitalQuiz === false ? 'study.partialCapital' : 'study.partial');
     return '';
   }
 

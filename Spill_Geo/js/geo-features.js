@@ -18,6 +18,18 @@ const GeoFeatures = (() => {
     return /^[A-Z]{2}$/.test(iso) ? iso : '';
   }
 
+  // Natural Earth uses '-99' for areas without an ISO code. Give the ones the
+  // quiz knows a code of their own (XK is the common code for Kosovo; XS is
+  // used here for Somaliland).
+  const CODE_BY_ADMIN = { 'Kosovo': 'XK', 'Somaliland': 'XS' };
+
+  function _assignCodes(geo) {
+    for (const f of geo.features) {
+      const code = CODE_BY_ADMIN[f.properties?.admin];
+      if (code && !iso2(f.properties)) f.properties.iso_a2 = code;
+    }
+  }
+
   function _splitFrenchGuiana(geo) {
     const france = geo.features.find(f => iso2(f.properties) === 'FR');
     if (!france || france.geometry?.type !== 'MultiPolygon') return;
@@ -49,7 +61,7 @@ const GeoFeatures = (() => {
           if (!res.ok) throw new Error(`Failed to load world map: ${res.status}`);
           return res.json();
         })
-        .then(geo => { _splitFrenchGuiana(geo); return geo; })
+        .then(geo => { _assignCodes(geo); _splitFrenchGuiana(geo); return geo; })
         .catch(err => { _worldPromise = null; throw err; });
     }
     return _worldPromise;

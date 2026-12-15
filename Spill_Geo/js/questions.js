@@ -581,14 +581,17 @@ const Questions = (() => {
 
       for (const cat of categories) {
         switch (cat) {
-          case 'capitals':
-            for (const country of eligibleCountries) {
+          case 'capitals': {
+            // Entries with a disputed capital (Palestine) are left out of capital questions.
+            const capDist = cntryDistPool.filter(c => c.capitalQuiz !== false);
+            for (const country of eligibleCountries.filter(c => c.capitalQuiz !== false)) {
               const q = gameDifficulty === 'hard'
                 ? genCapitalTextQuestion(country, gameDifficulty)
-                : genCapitalQuestion(country, cntryDistPool, gameDifficulty);
+                : genCapitalQuestion(country, capDist, gameDifficulty);
               pool.push({ ...q, subject: country.name });
             }
             break;
+          }
           case 'flags':
             // Territories that fly another country's flag (French Guiana → France) are skipped.
             for (const country of eligibleCountries.filter(c => !c.noFlag)) {
