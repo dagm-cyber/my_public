@@ -466,7 +466,7 @@ const App = (() => {
             x.name === ans || x.capital === ans ||
             (x.currency && x.currency === ans) || (x.language && x.language === ans)
           );
-          if (c) return `<img src="https://flagcdn.com/w40/${c.iso2}.png" alt="" class="feedback-flag"> `
+          if (c) return (c.noFlag ? '' : `<img src="https://flagcdn.com/w40/${c.iso2}.png" alt="" class="feedback-flag"> `)
             + `${_escHtml(_L(c.name))} · ${_escHtml(_L(c.continent))}`;
         }
         if (cat === 'Mountains') {

@@ -1,36 +1,127 @@
 {
   "_comment": "Extra spellings accepted for typed answers, keyed by the canonical English name. The Norwegian display name from i18n-no.json is always accepted as well. Comparison ignores case, accents, spaces and punctuation.",
-
-  "Belarus": ["Hviterussland"],
-  "Kyiv": ["Kiev", "Kijev"],
-  "Beijing": ["Peking"],
-  "Bucharest": ["Bukarest", "Bucuresti"],
-  "Helsinki": ["Helsingfors"],
-  "Copenhagen": ["Kobenhavn", "Koebenhavn"],
-  "Washington, D.C.": ["Washington", "Washington DC"],
-  "Mexico City": ["Ciudad de Mexico", "Mexico by"],
-  "Guatemala City": ["Ciudad de Guatemala", "Guatemala"],
-  "Panama City": ["Panama", "Ciudad de Panama"],
-  "Kuwait City": ["Kuwait"],
-  "Naypyidaw": ["Nay Pyi Taw", "Naypyitaw"],
-  "Ulaanbaatar": ["Ulan Bator", "Ulaanbator"],
-  "Ashgabat": ["Asjgabat", "Ashkhabad", "Asjkhabad"],
-  "Kathmandu": ["Katmandu"],
-  "Thimphu": ["Thimpu"],
-  "Sanaa": ["Sana'a", "Sana"],
-  "Muscat": ["Muskat"],
-  "Nicosia": ["Nikosia", "Lefkosia"],
-  "Yerevan": ["Jerevan", "Erevan"],
-  "Bishkek": ["Bisjkek"],
-  "Dushanbe": ["Dusjanbe"],
-  "Tashkent": ["Tasjkent"],
-  "Algiers": ["Alger"],
-  "Addis Ababa": ["Addis Abeba"],
-  "Chișinău": ["Kisjinjov"],
-  "Santiago": ["Santiago de Chile"],
-  "Sri Jayawardenepura Kotte": ["Kotte", "Sri Jayawardenapura Kotte"],
-  "Saint John's": ["St. John's"],
-  "St. George's": ["Saint George's"],
-  "Laayoune": ["El Aaiun", "Al-Ayun"],
-  "Vatican City": ["Vatican"]
+  "Belarus": [
+    "Hviterussland"
+  ],
+  "Kyiv": [
+    "Kiev",
+    "Kijev"
+  ],
+  "Beijing": [
+    "Peking"
+  ],
+  "Bucharest": [
+    "Bukarest",
+    "Bucuresti"
+  ],
+  "Helsinki": [
+    "Helsingfors"
+  ],
+  "Copenhagen": [
+    "Kobenhavn",
+    "Koebenhavn"
+  ],
+  "Washington, D.C.": [
+    "Washington",
+    "Washington DC"
+  ],
+  "Mexico City": [
+    "Ciudad de Mexico",
+    "Mexico by"
+  ],
+  "Guatemala City": [
+    "Ciudad de Guatemala",
+    "Guatemala"
+  ],
+  "Panama City": [
+    "Panama",
+    "Ciudad de Panama"
+  ],
+  "Kuwait City": [
+    "Kuwait"
+  ],
+  "Naypyidaw": [
+    "Nay Pyi Taw",
+    "Naypyitaw"
+  ],
+  "Ulaanbaatar": [
+    "Ulan Bator",
+    "Ulaanbator"
+  ],
+  "Ashgabat": [
+    "Asjgabat",
+    "Ashkhabad",
+    "Asjkhabad"
+  ],
+  "Kathmandu": [
+    "Katmandu"
+  ],
+  "Thimphu": [
+    "Thimpu"
+  ],
+  "Sanaa": [
+    "Sana'a",
+    "Sana"
+  ],
+  "Muscat": [
+    "Muskat"
+  ],
+  "Nicosia": [
+    "Nikosia",
+    "Lefkosia"
+  ],
+  "Yerevan": [
+    "Jerevan",
+    "Erevan"
+  ],
+  "Bishkek": [
+    "Bisjkek"
+  ],
+  "Dushanbe": [
+    "Dusjanbe"
+  ],
+  "Tashkent": [
+    "Tasjkent"
+  ],
+  "Algiers": [
+    "Alger"
+  ],
+  "Addis Ababa": [
+    "Addis Abeba"
+  ],
+  "Chișinău": [
+    "Kisjinjov"
+  ],
+  "Santiago": [
+    "Santiago de Chile"
+  ],
+  "Sri Jayawardenepura Kotte": [
+    "Kotte",
+    "Sri Jayawardenapura Kotte"
+  ],
+  "Saint John's": [
+    "St. John's"
+  ],
+  "St. George's": [
+    "Saint George's"
+  ],
+  "Laayoune": [
+    "El Aaiun",
+    "Al-Ayun"
+  ],
+  "Vatican City": [
+    "Vatican"
+  ],
+  "Pristina": [
+    "Prishtina",
+    "Prishtinë"
+  ],
+  "East Jerusalem": [
+    "Ramallah",
+    "Jerusalem"
+  ],
+  "Nuuk": [
+    "Godthåb",
+    "Godthab"
+  ]
 }

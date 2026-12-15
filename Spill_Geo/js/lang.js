@@ -241,6 +241,8 @@ const Lang = (() => {
       'study.population': 'Population',
       'study.territory': 'Territory of {country}',
       'study.disputed': 'Disputed territory',
+      'study.partial': 'Partially recognised state',
+      'study.partialCapital': 'Partially recognised state · capital disputed (seat of government: Ramallah)',
 
       // Fixed terms (regions) shown in the interface language
       'term.Eastern Norway': 'Eastern Norway',
@@ -466,6 +468,8 @@ const Lang = (() => {
       'study.population': 'Innbyggere',
       'study.territory': 'Område under {country}',
       'study.disputed': 'Omstridt område',
+      'study.partial': 'Delvis anerkjent stat',
+      'study.partialCapital': 'Delvis anerkjent stat · omstridt hovedstad (regjeringssete: Ramallah)',
 
       'term.Eastern Norway': 'Østlandet',
       'term.Southern Norway': 'Sørlandet',
