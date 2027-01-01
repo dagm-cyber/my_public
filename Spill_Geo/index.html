@@ -44,7 +44,7 @@
       <button class="mode-btn" id="btn-mode-fillmap" onclick="FillMap.openSetup()">
         <span class="mode-flag">🗺️</span>
         <span class="mode-name" data-i18n="mode.fillmap">Fill the Map</span>
-        <span class="mode-desc" data-i18n="mode.fillmap.desc">Colour every country, state, Norwegian county or Haugesund street until the map is full</span>
+        <span class="mode-desc" data-i18n="mode.fillmap.desc">Colour every country, state, Norwegian county or municipality, or Haugesund street until the map is full</span>
       </button>
       <button class="mode-btn" id="btn-mode-study" onclick="Study.open()">
         <span class="mode-flag">📚</span>
@@ -220,6 +220,7 @@
         <button class="pill-btn"        data-scope="continent" onclick="FillMap.setScope('continent')" data-i18n="fm.scope.continent">🧭 One continent</button>
         <button class="pill-btn"        data-scope="usa"       onclick="FillMap.setScope('usa')" data-i18n="fm.scope.usa">🇺🇸 US states</button>
         <button class="pill-btn"        data-scope="norway"    onclick="FillMap.setScope('norway')" data-i18n="fm.scope.norway">🇳🇴 Counties of Norway</button>
+        <button class="pill-btn"        data-scope="norway-kommuner" onclick="FillMap.setScope('norway-kommuner')" data-i18n="fm.scope.kommuner">🏡 Municipalities of Norway</button>
         <button class="pill-btn"        data-scope="haugesund-sentrum" onclick="FillMap.setScope('haugesund-sentrum')" data-i18n="fm.scope.sentrum">🏙️ Haugesund sentrum streets</button>
         <button class="pill-btn"        data-scope="haugesund-kommune" onclick="FillMap.setScope('haugesund-kommune')" data-i18n="fm.scope.kommune">🏘️ All Haugesund kommune streets</button>
       </div>
@@ -228,6 +229,27 @@
         Zoom in to hit the streets more easily. Sentrum has about 60 streets; the whole kommune has 500+.
         Map data © OpenStreetMap contributors.
       </p>
+    </div>
+
+    <div class="settings-section" id="fm-county-section" style="display:none">
+      <h3 class="settings-label" data-i18n="fm.county">County</h3>
+      <div class="pill-group" id="fm-county-group">
+        <button class="pill-btn active" data-county="" onclick="FillMap.setCounty('')" data-i18n="fm.allCounties">All of Norway</button>
+        <button class="pill-btn"        data-county="Agder" onclick="FillMap.setCounty('Agder')">Agder</button>
+        <button class="pill-btn"        data-county="Akershus" onclick="FillMap.setCounty('Akershus')">Akershus</button>
+        <button class="pill-btn"        data-county="Buskerud" onclick="FillMap.setCounty('Buskerud')">Buskerud</button>
+        <button class="pill-btn"        data-county="Finnmark" onclick="FillMap.setCounty('Finnmark')">Finnmark</button>
+        <button class="pill-btn"        data-county="Innlandet" onclick="FillMap.setCounty('Innlandet')">Innlandet</button>
+        <button class="pill-btn"        data-county="Møre og Romsdal" onclick="FillMap.setCounty('Møre og Romsdal')">Møre og Romsdal</button>
+        <button class="pill-btn"        data-county="Nordland" onclick="FillMap.setCounty('Nordland')">Nordland</button>
+        <button class="pill-btn"        data-county="Rogaland" onclick="FillMap.setCounty('Rogaland')">Rogaland</button>
+        <button class="pill-btn"        data-county="Telemark" onclick="FillMap.setCounty('Telemark')">Telemark</button>
+        <button class="pill-btn"        data-county="Troms" onclick="FillMap.setCounty('Troms')">Troms</button>
+        <button class="pill-btn"        data-county="Trøndelag" onclick="FillMap.setCounty('Trøndelag')">Trøndelag</button>
+        <button class="pill-btn"        data-county="Vestfold" onclick="FillMap.setCounty('Vestfold')">Vestfold</button>
+        <button class="pill-btn"        data-county="Vestland" onclick="FillMap.setCounty('Vestland')">Vestland</button>
+        <button class="pill-btn"        data-county="Østfold" onclick="FillMap.setCounty('Østfold')">Østfold</button>
+      </div>
     </div>
 
     <div class="settings-section" id="fm-continent-section" style="display:none">

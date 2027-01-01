@@ -10,6 +10,9 @@ const FillMap = (() => {
     'https://cdn.jsdelivr.net/gh/PublicaMundi/MappingAPI/data/geojson/us-states.json';
   // 2024 county borders from Kartverket (CC BY 4.0) via github.com/robhop/fylker-og-kommuner
   const NORWAY_COUNTIES_URL = 'data/norway-counties-map.json';
+  const NORWAY_MUNICIPALITIES_URL = 'data/norway-municipalities-map.json';
+  const KARTVERKET_ATTRIBUTION =
+    'Borders &copy; <a href="https://www.kartverket.no/">Kartverket</a> (CC BY 4.0)';
 
   // Approximate bounding boxes per continent [southWest, northEast]
   const CONTINENT_BOUNDS = {
@@ -28,6 +31,7 @@ const FillMap = (() => {
     correct:     { fillColor: '#16a34a', fillOpacity: 0.9,  color: '#22c55e', weight: 1.5 },
     wrong:       { fillColor: '#7f1d1d', fillOpacity: 0.7,  color: '#991b1b', weight: 1 },
     wrongLatest: { fillColor: '#ef4444', fillOpacity: 0.95, color: '#fecaca', weight: 3 },
+    inactive:    { fillColor: '#1a3a5c', fillOpacity: 0.12, color: '#3b6fa0', weight: 0.5 },
   };
   const LINE_STYLES = {
     default:     { color: '#3b82c4', opacity: 0.75, weight: 4 },
@@ -43,6 +47,7 @@ const FillMap = (() => {
     'haugesund-kommune': 'data/haugesund-streets-kommune.json',
   };
   const ZOOM_AREA   = { min: 1,  max: 8 };
+  const ZOOM_KOMMUNE = { min: 3, max: 11 }; // small municipalities need a closer zoom
   const ZOOM_STREET = { min: 11, max: 18 };
   // Clicks/hovers snap to the nearest street within this many pixels
   const STREET_HIT_PX = 12;
@@ -82,6 +87,7 @@ const FillMap = (() => {
   let worldLayer = null;
   let usLayer    = null;
   let noLayer    = null;
+  let kommuneLayer = null;
   const streetLayers = {}; // scope → Leaflet geoJSON layer
   let streetRenderer = null;
   let streetHover    = null; // street layer currently highlighted by the pointer
@@ -90,12 +96,12 @@ const FillMap = (() => {
   let contextLabels  = [];   // [{ marker, minZoom, latlng, w, h }]
 
   // ── Setup screen state ───────────────────────────────────
-  const setup = { scope: 'world', continent: 'Europe', langs: ['en'], showLabels: false };
+  const setup = { scope: 'world', continent: 'Europe', county: '', langs: ['en'], showLabels: false };
 
   // ── Live game state ──────────────────────────────────────
   const S = {
-    scope:      'world',   // 'world' | 'continent' | 'usa' | 'norway' | 'haugesund-sentrum' | 'haugesund-kommune'
-    continent:  null,
+    scope:      'world',   // 'world' | 'continent' | 'usa' | 'norway' | 'norway-kommuner' | 'haugesund-sentrum' | 'haugesund-kommune'
+    continent:  null,      // continent, or county filter for 'norway-kommuner'
     styles:     AREA_STYLES,
     layer:      null,      // active Leaflet geoJSON layer
     layerByKey: new Map(), // key → layer for the current target pool
@@ -151,6 +157,7 @@ const FillMap = (() => {
 
   function setScope(scope)         { setup.scope = scope; _syncSetup(); }
   function setContinent(continent) { setup.continent = continent; _syncSetup(); }
+  function setCounty(county)       { setup.county = county; _syncSetup(); }
   function setShowLabels(on)       { setup.showLabels = !!on; }
 
   function _syncSetup() {
@@ -158,6 +165,10 @@ const FillMap = (() => {
       b.classList.toggle('active', b.dataset.scope === setup.scope));
     document.querySelectorAll('#fm-continent-group .pill-btn').forEach(b =>
       b.classList.toggle('active', b.dataset.continent === setup.continent));
+    document.querySelectorAll('#fm-county-group .pill-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.county === setup.county));
+    const countySection = _el('fm-county-section');
+    if (countySection) countySection.style.display = setup.scope === 'norway-kommuner' ? '' : 'none';
     const contSection = _el('fm-continent-section');
     if (contSection) contSection.style.display = setup.scope === 'continent' ? '' : 'none';
     const streetHint = _el('fm-street-hint');
@@ -169,7 +180,7 @@ const FillMap = (() => {
   function startFromSetup() {
     const btn = _el('fm-start-btn');
     if (btn) { btn.textContent = Lang.t('common.loading'); btn.disabled = true; }
-    start(setup.scope, setup.continent)
+    start(setup.scope, setup.scope === 'norway-kommuner' ? setup.county : setup.continent)
       .catch(err => {
         console.error('Fill the Map failed to start:', err);
         alert(Lang.t('fm.loadFailed'));
@@ -349,7 +360,7 @@ const FillMap = (() => {
       _paint(layer, 'hover');
     });
     layer.on('mouseout', () => {
-      if (layer.__fmDone) return;
+      if (layer.__fmDone || !layer.__fmKey) return;
       _paint(layer, 'default');
     });
     layer.on('click', () => _onClick(layer));
@@ -442,7 +453,7 @@ const FillMap = (() => {
       const geo = await res.json();
       noLayer = L.geoJSON(geo, {
         style: () => ({ ...AREA_STYLES.default }),
-        attribution: 'County borders &copy; <a href="https://www.kartverket.no/">Kartverket</a> (CC BY 4.0)',
+        attribution: KARTVERKET_ATTRIBUTION,
         onEachFeature: (f, layer) => {
           layer.__fmName = f.properties?.name || '';
           _bindFeature(layer);
@@ -461,6 +472,33 @@ const FillMap = (() => {
       targets.push({ key: nm, name: nm });
     });
     S.layer = noLayer;
+    return targets;
+  }
+
+  async function _setupKommuner(county) {
+    if (!kommuneLayer) {
+      const res = await fetch(NORWAY_MUNICIPALITIES_URL);
+      if (!res.ok) throw new Error(`Failed to load ${NORWAY_MUNICIPALITIES_URL}: ${res.status}`);
+      const geo = await res.json();
+      kommuneLayer = L.geoJSON(geo, {
+        style: () => ({ ...AREA_STYLES.default }),
+        attribution: KARTVERKET_ATTRIBUTION,
+        onEachFeature: (f, layer) => _bindFeature(layer),
+      });
+    }
+
+    S.layerByKey = new Map();
+    const targets = [];
+    kommuneLayer.eachLayer(layer => {
+      const p = layer.feature.properties || {};
+      // Municipalities outside the chosen county stay visible but are not scorable
+      layer.__fmKey = !county || p.county === county ? p.id : null;
+      layer.__fmLabel = p.name;
+      if (!layer.__fmKey) return;
+      S.layerByKey.set(p.id, layer);
+      targets.push({ key: p.id, name: p.name });
+    });
+    S.layer = kommuneLayer;
     return targets;
   }
 
@@ -519,14 +557,15 @@ const FillMap = (() => {
     let targets;
     if (scope === 'usa')  targets = await _setupUSA();
     else if (scope === 'norway') targets = await _setupNorway();
+    else if (scope === 'norway-kommuner') targets = await _setupKommuner(continent);
     else if (isStreets)   { await _ensureContext(); targets = await _setupStreets(scope); }
     else                  targets = await _setupWorld(scope === 'continent' ? continent : null);
 
-    [worldLayer, usLayer, noLayer, ...Object.values(streetLayers)].forEach(l => {
+    [worldLayer, usLayer, noLayer, kommuneLayer, ...Object.values(streetLayers)].forEach(l => {
       if (l !== S.layer) _removeLayer(l);
     });
 
-    const zoom = isStreets ? ZOOM_STREET : ZOOM_AREA;
+    const zoom = isStreets ? ZOOM_STREET : scope === 'norway-kommuner' ? ZOOM_KOMMUNE : ZOOM_AREA;
     map.setMinZoom(zoom.min);
     map.setMaxZoom(zoom.max);
     _setBackground(isStreets);
@@ -540,6 +579,11 @@ const FillMap = (() => {
     if (STREET_SCOPES[S.scope]) return { type: 'bounds', bounds: S.layer.getBounds() };
     if (S.scope === 'usa') return { type: 'bounds', bounds: [[24, -125], [50, -66]] };
     if (S.scope === 'norway') return { type: 'bounds', bounds: S.layer.getBounds() };
+    if (S.scope === 'norway-kommuner') {
+      const b = L.latLngBounds([]);
+      S.layerByKey.forEach(l => b.extend(l.getBounds()));
+      return { type: 'bounds', bounds: b.isValid() ? b : S.layer.getBounds() };
+    }
     if (S.scope === 'continent' && CONTINENT_BOUNDS[S.continent]) {
       return { type: 'bounds', bounds: CONTINENT_BOUNDS[S.continent] };
     }
@@ -563,7 +607,12 @@ const FillMap = (() => {
     _el('fillmap-complete').classList.remove('visible');
 
     // Reset styles & "done" flags on the active layer
-    S.layer.eachLayer(l => { l.__fmDone = false; _paint(l, 'default'); });
+    // Municipalities outside the chosen county are dimmed
+    const dimOthers = S.scope === 'norway-kommuner' && !!S.continent;
+    S.layer.eachLayer(l => {
+      l.__fmDone = false;
+      _paint(l, dimOthers && !l.__fmKey ? 'inactive' : 'default');
+    });
     _applyLabels();
 
     S.allTargets = targets;
@@ -718,7 +767,7 @@ const FillMap = (() => {
   }
 
   return {
-    openSetup, setScope, setContinent, setShowLabels, startFromSetup,
+    openSetup, setScope, setContinent, setCounty, setShowLabels, startFromSetup,
     start, restart, continueGame, practiceMissed, quit,
   };
 })();
