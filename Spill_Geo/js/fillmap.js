@@ -8,6 +8,8 @@ const FillMap = (() => {
 
   const US_STATES_URL =
     'https://cdn.jsdelivr.net/gh/PublicaMundi/MappingAPI/data/geojson/us-states.json';
+  // 2024 county borders from Kartverket (CC BY 4.0) via github.com/robhop/fylker-og-kommuner
+  const NORWAY_COUNTIES_URL = 'data/norway-counties-map.json';
 
   // Approximate bounding boxes per continent [southWest, northEast]
   const CONTINENT_BOUNDS = {
@@ -79,6 +81,7 @@ const FillMap = (() => {
   let tileLayer  = null;
   let worldLayer = null;
   let usLayer    = null;
+  let noLayer    = null;
   const streetLayers = {}; // scope → Leaflet geoJSON layer
   let streetRenderer = null;
   let streetHover    = null; // street layer currently highlighted by the pointer
@@ -91,7 +94,7 @@ const FillMap = (() => {
 
   // ── Live game state ──────────────────────────────────────
   const S = {
-    scope:      'world',   // 'world' | 'continent' | 'usa' | 'haugesund-sentrum' | 'haugesund-kommune'
+    scope:      'world',   // 'world' | 'continent' | 'usa' | 'norway' | 'haugesund-sentrum' | 'haugesund-kommune'
     continent:  null,
     styles:     AREA_STYLES,
     layer:      null,      // active Leaflet geoJSON layer
@@ -429,6 +432,38 @@ const FillMap = (() => {
     return targets;
   }
 
+  async function _setupNorway() {
+    const data       = await Data.load('norway');
+    const validNames = new Set(data.counties.map(c => c.name));
+
+    if (!noLayer) {
+      const res = await fetch(NORWAY_COUNTIES_URL);
+      if (!res.ok) throw new Error(`Failed to load ${NORWAY_COUNTIES_URL}: ${res.status}`);
+      const geo = await res.json();
+      noLayer = L.geoJSON(geo, {
+        style: () => ({ ...AREA_STYLES.default }),
+        attribution: 'County borders &copy; <a href="https://www.kartverket.no/">Kartverket</a> (CC BY 4.0)',
+        onEachFeature: (f, layer) => {
+          layer.__fmName = f.properties?.name || '';
+          _bindFeature(layer);
+        },
+      });
+    }
+
+    S.layerByKey = new Map();
+    const targets = [];
+    noLayer.eachLayer(layer => {
+      const nm = layer.__fmName || '';
+      layer.__fmKey = validNames.has(nm) ? nm : null;
+      if (!layer.__fmKey) return;
+      S.layerByKey.set(nm, layer);
+      layer.__fmLabel = nm;
+      targets.push({ key: nm, name: nm });
+    });
+    S.layer = noLayer;
+    return targets;
+  }
+
   async function _setupStreets(scope) {
     if (!streetLayers[scope]) {
       const res = await fetch(STREET_SCOPES[scope]);
@@ -483,10 +518,11 @@ const FillMap = (() => {
 
     let targets;
     if (scope === 'usa')  targets = await _setupUSA();
+    else if (scope === 'norway') targets = await _setupNorway();
     else if (isStreets)   { await _ensureContext(); targets = await _setupStreets(scope); }
     else                  targets = await _setupWorld(scope === 'continent' ? continent : null);
 
-    [worldLayer, usLayer, ...Object.values(streetLayers)].forEach(l => {
+    [worldLayer, usLayer, noLayer, ...Object.values(streetLayers)].forEach(l => {
       if (l !== S.layer) _removeLayer(l);
     });
 
@@ -503,6 +539,7 @@ const FillMap = (() => {
   function _computeView() {
     if (STREET_SCOPES[S.scope]) return { type: 'bounds', bounds: S.layer.getBounds() };
     if (S.scope === 'usa') return { type: 'bounds', bounds: [[24, -125], [50, -66]] };
+    if (S.scope === 'norway') return { type: 'bounds', bounds: S.layer.getBounds() };
     if (S.scope === 'continent' && CONTINENT_BOUNDS[S.continent]) {
       return { type: 'bounds', bounds: CONTINENT_BOUNDS[S.continent] };
     }

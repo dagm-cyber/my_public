@@ -40,7 +40,7 @@ const Lang = (() => {
       'mode.usa': 'United States',
       'mode.usa.desc': 'States, capitals & major cities',
       'mode.fillmap': 'Fill the Map',
-      'mode.fillmap.desc': 'Colour every country, state or Haugesund street until the map is full',
+      'mode.fillmap.desc': 'Colour every country, state, Norwegian county or Haugesund street until the map is full',
       'mode.study': 'Study',
       'mode.study.desc': 'Browse & flashcards for all topics',
 
@@ -180,6 +180,7 @@ const Lang = (() => {
       'fm.scope.world': '🌍 World countries',
       'fm.scope.continent': '🧭 One continent',
       'fm.scope.usa': '🇺🇸 US states',
+      'fm.scope.norway': '🇳🇴 Counties of Norway',
       'fm.scope.sentrum': '🏙️ Haugesund sentrum streets',
       'fm.scope.kommune': '🏘️ All Haugesund kommune streets',
       'fm.streetHint': 'The map shows buildings, parks, water and landmarks for orientation — street names stay hidden. Zoom in to hit the streets more easily. Sentrum has about 60 streets; the whole kommune has 500+. Map data © OpenStreetMap contributors.',
@@ -267,7 +268,7 @@ const Lang = (() => {
       'mode.usa': 'USA',
       'mode.usa.desc': 'Delstater, hovedsteder og storbyer',
       'mode.fillmap': 'Fyll kartet',
-      'mode.fillmap.desc': 'Fargelegg alle land, delstater eller gater i Haugesund til kartet er fullt',
+      'mode.fillmap.desc': 'Fargelegg alle land, delstater, fylker eller gater i Haugesund til kartet er fullt',
       'mode.study': 'Lær',
       'mode.study.desc': 'Bla gjennom og øv med kort for alle temaer',
 
@@ -407,6 +408,7 @@ const Lang = (() => {
       'fm.scope.world': '🌍 Verdens land',
       'fm.scope.continent': '🧭 Én verdensdel',
       'fm.scope.usa': '🇺🇸 USAs delstater',
+      'fm.scope.norway': '🇳🇴 Norges fylker',
       'fm.scope.sentrum': '🏙️ Gater i Haugesund sentrum',
       'fm.scope.kommune': '🏘️ Alle gater i Haugesund kommune',
       'fm.streetHint': 'Kartet viser bygninger, parker, vann og landemerker som hjelp – gatenavnene er skjult. Zoom inn for å treffe gatene lettere. Sentrum har rundt 60 gater; hele kommunen har over 500. Kartdata © OpenStreetMap-bidragsytere.',
