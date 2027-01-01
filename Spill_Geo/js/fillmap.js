@@ -96,7 +96,13 @@ const FillMap = (() => {
   let contextLabels  = [];   // [{ marker, minZoom, latlng, w, h }]
 
   // ── Setup screen state ───────────────────────────────────
-  const setup = { scope: 'world', continent: 'Europe', county: '', langs: ['en'], showLabels: false };
+  // "Show names" is on by default; the player's last choice is remembered
+  const LABELS_KEY = 'geoquiz-fm-show-labels';
+  function _loadShowLabels() {
+    try { return localStorage.getItem(LABELS_KEY) !== '0'; } catch (_) { return true; }
+  }
+
+  const setup = { scope: 'world', continent: 'Europe', county: '', langs: ['en'], showLabels: _loadShowLabels() };
 
   // ── Live game state ──────────────────────────────────────
   const S = {
@@ -158,7 +164,10 @@ const FillMap = (() => {
   function setScope(scope)         { setup.scope = scope; _syncSetup(); }
   function setContinent(continent) { setup.continent = continent; _syncSetup(); }
   function setCounty(county)       { setup.county = county; _syncSetup(); }
-  function setShowLabels(on)       { setup.showLabels = !!on; }
+  function setShowLabels(on) {
+    setup.showLabels = !!on;
+    try { localStorage.setItem(LABELS_KEY, on ? '1' : '0'); } catch (_) { /* ignore */ }
+  }
 
   function _syncSetup() {
     document.querySelectorAll('#fm-scope-group .pill-btn').forEach(b =>
